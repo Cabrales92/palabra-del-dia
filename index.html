@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>Palabra del día</title>
+<style>
+/* Una columna tipo app móvil: cabecera, vista, botón fijo abajo */
+:root{color-scheme:dark;--bg:#1d1a27;--bg2:#271a29;--card:#2a2833;--line:#57545f;--fg:#f4f3f7;--muted:#bdb9c8;--lila:#bfa2ff;--link:#3b8cff;--ok:#2f9e5b;--casi:#c99a12;--no:#4a4756;--key:#6a667a;--grad:linear-gradient(90deg,#4f7cff,#8b5cf6 55%,#e0479f)}
+html,body{height:100%}
+body{background:linear-gradient(180deg,#1c2036,var(--bg) 45%,var(--bg2));color:var(--fg);font-family:'Inter Tight',system-ui,-apple-system,Roboto,sans-serif;font-size:17px}
+*{box-sizing:border-box}
+#app{max-width:440px;height:100%;margin:0 auto;display:flex;flex-direction:column;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+header{display:flex;align-items:center;height:62px;flex:none;border-bottom:1px solid #35313f;gap:4px}
+header b{flex:1;text-align:center;padding-left:40px}
+.ico{width:42px;height:42px;background:none;border:0;color:var(--fg);display:grid;place-items:center;cursor:pointer;flex:none;padding:0}
+.ico svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+main{flex:1;min-height:0;overflow-y:auto;padding-block:20px;display:flex;flex-direction:column}
+footer{flex:none;padding-block:8px 14px;text-align:center}
+button{font:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid var(--lila);outline-offset:2px}
+.eyebrow{color:var(--lila);font-size:13px;font-weight:700;letter-spacing:.18em;margin:0}
+h1{font-size:2rem;margin:6px 0 10px;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:1.5rem;margin:22px 0 4px}
+p{margin:0;line-height:1.45}
+.art{position:relative;height:210px;flex:none;margin-top:16px;border-radius:26px;overflow:hidden;background:radial-gradient(circle at 70% 30%,#8a1f6e,#3b1140 70%)}
+.art i{position:absolute;width:80px;height:66px;border-radius:12px;border:2px solid #ffffff55;background:linear-gradient(160deg,var(--c),#0004);box-shadow:-30px 22px 30px -8px #0009,0 0 26px -6px var(--c),inset 0 3px 8px #fff5;transform:skewY(-8deg)}
+.card{border:1px solid var(--line);background:var(--card);border-radius:24px;padding:6px 20px;margin-top:18px;flex:none}
+.row{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #ffffff0d;align-items:center}
+.row:last-child{border:0}
+.row span{text-align:right;color:#ddd9e6}
+.btn{width:100%;border:0;border-radius:18px;padding:18px;background:var(--grad);color:#fff;font-weight:700;cursor:pointer}
+.link{background:none;border:0;color:var(--link);font-weight:700;padding:12px;cursor:pointer}
+#grid{display:grid;gap:6px;width:min(100%,300px,36vh);margin:auto}
+.fila{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.t{aspect-ratio:1;border:2px solid var(--line);border-radius:10px;display:grid;place-items:center;font-size:1.6rem;font-weight:700;text-transform:uppercase}
+.t.lleno{border-color:#9b96ad}
+.ok{background:var(--ok)!important;border-color:var(--ok)!important}
+.casi{background:var(--casi)!important;border-color:var(--casi)!important}
+.no{background:var(--no)!important;border-color:var(--no)!important}
+.shake{animation:s .35s}
+@keyframes s{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+@media(prefers-reduced-motion:reduce){.shake{animation:none}}
+#msg{min-height:26px;text-align:center;font-weight:700;margin:8px 0;flex:none}
+.kb{display:flex;gap:4px;margin-top:6px;flex:none}
+.k{flex:1;min-width:0;height:50px;border:0;border-radius:7px;background:var(--key);color:#fff;font-weight:700;text-transform:uppercase;cursor:pointer;padding:0}
+.k.ancha{flex:1.6;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;gap:6px;margin-top:16px}
+.stats b{display:block;font-size:1.7rem}
+.stats small{color:var(--muted)}
+input{font:inherit;width:100%;min-width:0;background:#17151f;color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:12px}
+form{display:flex;gap:8px;margin-top:14px}
+form button{border:0;border-radius:12px;background:#8b5cf6;color:#fff;font-weight:700;padding:0 16px}
+.rank .row span:nth-child(2){flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#menu{position:fixed;inset:0;background:#000a;z-index:5;padding-top:env(safe-area-inset-top,0px)}
+#menu nav{background:#24212e;width:min(75%,300px);height:100%;padding:20px;display:flex;flex-direction:column;align-items:flex-start}
+#menu button{background:none;border:0;color:var(--fg);padding:14px 0;font-weight:700;cursor:pointer}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;700&display=swap">
+<style>body{margin:0}[hidden]{display:none!important}#app{height:var(--tg-viewport-stable-height,100%)}</style>
+</head>
+<body>
+<div id="app">
+<header>
+<button class="ico" data-go="menu" aria-label="Menú"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+<b>Palabra del día</b>
+<button class="ico" data-go="ranking" aria-label="Ranking"><svg viewBox="0 0 24 24"><path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4c0 3 1.5 5 4 5M16 6h4c0 3-1.5 5-4 5M12 14v5M8 20h8"/></svg></button>
+<button class="ico" data-go="inicio" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+</header>
+<main id="main"></main>
+<footer id="foot"></footer>
+</div>
+<div id="menu" hidden><nav>
+<button data-go="inicio">Inicio</button><button data-go="ayuda">Cómo se juega</button><button data-go="ranking">Ranking</button><button data-go="fin">Mis estadísticas</button>
+</nav></div>
+<script>
+const API="https://ranking.adriancabralesbalsa.workers.dev";
+const PALABRAS=("campo playa nieve fuego tigre cebra perro gatos libro papel lapiz mesas silla cama radio reloj queso leche carne fruta mango melon limon pera uvas arroz huevo pollo pasta salsa dulce sabor cocina horno plato vaso copa " +
+"barco avion coche metro calle plaza parque museo hotel banco feria norte oeste monte valle selva costa arena piedra nube lluvia trueno rayo cielo luna astro noche tarde hora siglo verde negro blanco rojo azul gris rosa " +
+"amigo novia primo nieto padre madre hijos gente rey reina juez actor poeta mujer nino bebe rostro pecho brazo codo mano dedo pierna labio boca nariz oreja diente hueso sangre salud " +
+"baile canto ritmo piano flauta disco video juego pelota meta gol lucha salto carta dado cine teatro drama humor chiste risa llanto miedo calma sueño feliz fuerte lento corto largo ancho nuevo viejo joven " +
+"mundo tierra agua lago rio mar isla puente torre casa techo pared suelo patio jardin flor hoja rama arbol raiz trigo maiz cacao cafe azucar miel pan sopa torta helado jugo vino " +
+"clave codigo dato red nube chip cable boton robot motor rueda freno llave puerta saco bolsa caja globo vela lampara manta toalla jabon peine espejo collar anillo bota zapato gorra traje falda blusa").split(" ");
+const LISTA=[...new Set(PALABRAS)].filter(w=>/^[a-zñ]{5}$/.test(w));
+const pad=n=>String(n).padStart(2,"0");
+const hoy=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Havana",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const leer=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const guardar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let dia,secreta,juego,actual="",vista="inicio";
+let stats=leer("pd-stats",{j:0,g:0,r:0,m:0,ult:""});
+function cargarDia(){
+  if(dia===hoy())return;
+  dia=hoy();const n=Math.floor(Date.parse(dia+"T00:00:00Z")/864e5);
+  secreta=LISTA[(n*37)%LISTA.length];
+  const s=leer("pd-juego",null);
+  juego=s&&s.dia===dia?s:{dia,intentos:[],inicio:0,seg:0};actual="";
+}
+const ganado=()=>juego.intentos.includes(secreta);
+const terminado=()=>ganado()||juego.intentos.length>=6;
+function evaluar(p){
+  const r=Array(5).fill("no"),resto={};
+  for(let i=0;i<5;i++){if(p[i]===secreta[i])r[i]="ok";else resto[secreta[i]]=(resto[secreta[i]]||0)+1}
+  for(let i=0;i<5;i++)if(r[i]!=="ok"&&resto[p[i]]>0){r[i]="casi";resto[p[i]]--}
+  return r;
+}
+const $=id=>document.getElementById(id);
+const fila=(a,b)=>`<div class="row"><b>${a}</b><span>${b}</span></div>`;
+const btn=(t,go)=>`<button class="btn" data-go="${go}">${t}</button>`;
+function ir(v){
+  cargarDia();$("menu").hidden=v!=="menu";if(v==="menu")return;
+  vista=v;const m=$("main"),f=$("foot");m.scrollTop=0;
+  if(v==="inicio"){
+    const col=["#5b46c9","#5b46c9","#e58a12","#5b46c9","#14b8c4"];
+    m.innerHTML=`<p class="eyebrow">DISPONIBLE HOY</p><h1>La Palabra del Día</h1><p>Descubre tu palabra de hoy.</p>
+    <div class="art" aria-hidden="true">${col.map((c,i)=>`<i style="--c:${c};left:${i*20-1}%;top:${18+i*27}px"></i>`).join("")}</div>
+    <div class="card">${fila("Tu reto","5 letras")}${fila("Tus oportunidades","6 intentos")}${fila("Ranking","Top 50")}</div>`;
+    f.innerHTML=btn(terminado()?"Ver resultado":juego.intentos.length?"Continuar":"Jugar",terminado()?"fin":"jugar")+`<button class="link" data-go="ayuda">Cómo se juega</button>`;
+  }else if(v==="ayuda"){
+    m.innerHTML=`<p class="eyebrow">ANTES DE JUGAR</p><h1>Lee las pistas</h1>
+    <div class="card">${fila("Una partida","Cada día")}${fila("Cinco letras","Seis intentos")}${fila("Pistas","Verde · Amarillo · Gris")}</div>
+    <h2>Los colores</h2><p>Verde: exacta. Amarillo: otra posición. Gris: ausente.</p>
+    <h2>Comparte tus pistas</h2><p>Al terminar, comparte casillas de colores sin revelar la palabra.</p>`;
+    f.innerHTML=btn("Jugar",terminado()?"fin":"jugar");
+  }else if(v==="jugar"){
+    if(terminado())return ir("fin");
+    if(!juego.inicio){juego.inicio=Date.now();guardar("pd-juego",juego)}
+    api("start").catch(()=>{});
+    m.innerHTML=`<div id="grid"></div><div id="msg" role="status"></div><div id="kb"></div>`;f.innerHTML="";pintar();
+  }else if(v==="fin"){
+    const fin=terminado();
+    m.innerHTML=`<p class="eyebrow">${fin?"RESULTADO DE HOY":"ESTADÍSTICAS"}</p><h1>${!fin?"Tu historial":ganado()?"¡La adivinaste!":"Casi…"}</h1>
+    ${fin?`<p>La palabra era <b>${secreta.toUpperCase()}</b>. Vuelve mañana por otra.</p><pre style="text-align:center;font-size:22px;line-height:1.2">${emojis()}</pre>`:""}
+    <div class="stats">${[[stats.j,"Jugadas"],[stats.j?Math.round(stats.g*100/stats.j):0,"% ganadas"],[stats.r,"Racha"],[stats.m,"Mejor"]].map(x=>`<div><b>${x[0]}</b><small>${x[1]}</small></div>`).join("")}</div><div id="msg" role="status"></div>`;
+    f.innerHTML=fin?`<button class="btn" id="compartir">Compartir resultado</button><button class="link" data-go="ranking">Ver ranking</button>`:btn("Jugar","jugar");
+    if(fin)$("compartir").onclick=compartir;
+  }else if(v==="ranking"){
+    m.innerHTML=`<p class="eyebrow">HOY</p><h1>Top 50</h1><div id="lista" class="rank card">Cargando…</div>`;
+    f.innerHTML=btn(terminado()?"Ver resultado":"Jugar",terminado()?"fin":"jugar");
+    ranking();
+  }
+}
+function emojis(){return juego.intentos.map(p=>evaluar(p).map(c=>({ok:"🟩",casi:"🟨",no:"⬛"}[c])).join("")).join("\n")}
+function pintar(){
+  let g="";const est={},peso={no:1,casi:2,ok:3};
+  for(let i=0;i<6;i++){
+    const p=juego.intentos[i],w=p||(i===juego.intentos.length?actual:""),r=p?evaluar(p):[];
+    if(p)[...p].forEach((l,j)=>{if(!est[l]||peso[r[j]]>peso[est[l]])est[l]=r[j]});
+    g+=`<div class="fila">${[0,1,2,3,4].map(j=>`<div class="t ${r[j]||(w[j]?"lleno":"")}">${w[j]||""}</div>`).join("")}</div>`;
+  }
+  $("grid").innerHTML=g;
+  $("kb").innerHTML=["qwertyuiop","asdfghjklñ",">zxcvbnm<"].map(f=>`<div class="kb">${[...f].map(l=>l===">"?`<button class="k ancha" data-k="Enter">ENVIAR</button>`:l==="<"?`<button class="k ancha" data-k="Backspace" aria-label="Borrar">⌫</button>`:`<button class="k ${est[l]||""}" data-k="${l}">${l}</button>`).join("")}</div>`).join("");
+}
+function tecla(k){
+  if(vista!=="jugar"||!$("menu").hidden||terminado())return;
+  if(dia!==hoy())return ir("inicio");
+  if(k==="Backspace")actual=actual.slice(0,-1);
+  else if(k==="Enter"){
+    if(actual.length<5){$("msg").textContent="Faltan letras";const f=$("grid").children[juego.intentos.length];f.classList.remove("shake");void f.offsetWidth;f.classList.add("shake");return}
+    juego.intentos.push(actual);actual="";
+    if(terminado())cerrar();
+    guardar("pd-juego",juego);
+    if(ganado())enviar().catch(()=>{});
+  }else if(/^[a-zñ]$/i.test(k)&&actual.length<5)actual+=k.toLowerCase();
+  else return;
+  $("msg").textContent="";pintar();
+  if(terminado()){const d=dia;setTimeout(()=>{if(vista==="jugar"&&dia===d)ir("fin")},1300)}
+}
+function cerrar(){
+  juego.seg=Math.round((Date.now()-juego.inicio)/1000);
+  const ayer=new Date(Date.parse(dia+"T00:00:00Z")-864e5).toISOString().slice(0,10);
+  stats.j++;
+  if(ganado()){stats.g++;stats.r=stats.ult===ayer?stats.r+1:1;stats.m=Math.max(stats.m,stats.r);stats.ult=dia}else stats.r=0;
+  guardar("pd-stats",stats);guardar("pd-juego",juego);
+}
+async function api(ruta,datos){
+  if(!API||!tg)throw new Error("sin ranking");
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
+  try{
+    const r=await fetch(API.replace(/\/$/,"")+"/"+ruta,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,...datos}),signal:c.signal});
+    if(!r.ok)throw new Error(r.status);
+    return await r.json();
+  }finally{clearTimeout(t)}
+}
+const enviar=()=>api("score",{dia:juego.dia,intentos:juego.intentos});
+function aviso(t){const p=document.createElement("p");p.style.padding="14px 0";p.textContent=t;$("lista").replaceChildren(p)}
+async function ranking(){
+  if(!tg)return aviso("Abre el juego desde Telegram para ver el ranking.");
+  if(!API)return aviso("El ranking aún no está configurado.");
+  try{
+    // Reenvía la puntuación por si falló antes (el servidor solo guarda la primera)
+    const d=ganado()?await enviar():await api("top");
+    if(vista!=="ranking")return;
+    if(!d.top.length)return aviso("Todavía no hay puntuaciones hoy.");
+    $("lista").replaceChildren(...d.top.map((x,i)=>{
+      const r=document.createElement("div");r.className="row";
+      [["b",i+1],["span",x.nombre+(x.yo?" (tú)":"")],["span",x.intentos+"/6 · "+(x.seg>=86400?"—":x.seg+" s")]].forEach(([n,v])=>{const e=document.createElement(n);e.textContent=v;r.append(e)});
+      return r;
+    }));
+  }catch(e){if(vista==="ranking")aviso("No se pudo cargar el ranking. Revisa tu conexión y vuelve a abrirlo.")}
+}
+async function compartir(){
+  const t=`Palabra del día ${dia} · ${ganado()?juego.intentos.length:"X"}/6\n${emojis()}`;
+  if(tg){tg.openTelegramLink("https://t.me/share/url?url="+encodeURIComponent(location.origin+location.pathname)+"&text="+encodeURIComponent(t));return}
+  try{await navigator.clipboard.writeText(t);$("msg").textContent="Copiado. Pégalo donde quieras."}
+  catch(e){$("msg").innerHTML="";const a=document.createElement("textarea");a.value=t;a.rows=7;a.style.width="100%";$("msg").append(a);a.select()}
+}
+document.addEventListener("click",e=>{
+  const g=e.target.closest("[data-go]"),k=e.target.closest("[data-k]");
+  if(g)ir(g.dataset.go);else if(k)tecla(k.dataset.k);else if(e.target.id==="menu")$("menu").hidden=true;
+});
+document.addEventListener("keydown",e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==="INPUT")return;
+  if(vista==="jugar"){if(e.key==="Enter")e.preventDefault();tecla(e.key)}
+});
+const tg=window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData?Telegram.WebApp:null;
+if(tg){
+  tg.ready();tg.expand();
+  try{tg.setHeaderColor("#1c2036");tg.setBackgroundColor("#1d1a27");tg.disableVerticalSwipes()}catch(e){}
+  document.querySelector('[aria-label="Cerrar"]').addEventListener("click",()=>{if(vista==="inicio")tg.close()});
+}
+ir("inicio");
+</script>
+</body>
+</html>
