@@ -56,6 +56,11 @@ form button{border:0;border-radius:12px;background:#8b5cf6;color:#fff;font-weigh
 #menu{position:fixed;inset:0;background:#000a;z-index:5;padding-top:env(safe-area-inset-top,0px)}
 #menu nav{background:#24212e;width:min(75%,300px);height:100%;padding:20px;display:flex;flex-direction:column;align-items:flex-start}
 #menu button{background:none;border:0;color:var(--fg);padding:14px 0;font-weight:700;cursor:pointer}
+#alerta{position:fixed;inset:0;background:#000c;z-index:10;display:grid;place-items:center;padding:20px}
+#alerta>div{width:100%;max-width:360px;background:#2a2833;border:2px solid #c8323c;border-radius:22px;padding:20px;text-align:center}
+#alerta h2{margin:0 0 10px}
+#alerta input,#alerta .btn{margin-top:14px}
+.btn:disabled{opacity:.45;cursor:default}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;700&display=swap">
 <style>body{margin:0}[hidden]{display:none!important}#app{height:var(--tg-viewport-stable-height,100%)}</style>
@@ -71,8 +76,9 @@ form button{border:0;border-radius:12px;background:#8b5cf6;color:#fff;font-weigh
 <main id="main"></main>
 <footer id="foot"></footer>
 </div>
+<div id="alerta" hidden></div>
 <div id="menu" hidden><nav>
-<button data-go="inicio">Inicio</button><button data-go="ayuda">Cómo se juega</button><button data-go="ranking">Ranking</button><button data-go="fin">Mis estadísticas</button>
+<button data-go="inicio">Inicio</button><button data-go="ayuda">Cómo se juega</button><button data-go="ranking">Ranking</button><button data-go="fin">Mis estadísticas</button><button data-go="admin" id="madmin" hidden>Administración</button>
 </nav></div>
 <script>
 const API="https://ranking.adriancabralesbalsa.workers.dev";
@@ -105,12 +111,13 @@ const leer=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){re
 const guardar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const TG=window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData?Telegram.WebApp:null;
 const UID=TG&&TG.initDataUnsafe.user?String(TG.initDataUnsafe.user.id):(leer("pd-anon",null)||(()=>{const v="anon"+Math.floor(Math.random()*1e9);guardar("pd-anon",v);return v})());
+const ADMIN="8006522500",esAdmin=!!TG&&UID===ADMIN;
 let total=null,dia,juego,idx=0,secreta,N,MAX,actual="",vista="inicio",periodo="hoy";
 let stats=leer("pd-stats-"+UID,{j:0,g:0,r:0,m:0});
 const acerto=i=>juego.partidas[i].includes(palabraDe(UID,dia,i));
 const acabada=i=>acerto(i)||juego.partidas[i].length>=intentosDe(palabraDe(UID,dia,i));
 const hechas=()=>juego.partidas.filter((p,i)=>acabada(i)).length;
-const puntos=()=>juego.partidas.reduce((t,p,i)=>t+(acerto(i)?puntosDe(palabraDe(UID,dia,i)):0),0);
+const puntos=()=>juego.partidas.reduce((t,p,i)=>t+(acerto(i)&&!(juego.anuladas||[]).includes(i)?puntosDe(palabraDe(UID,dia,i)):0),0);
 const ganado=()=>acerto(idx);
 const terminado=()=>acabada(idx);
 function usar(i){idx=i;secreta=palabraDe(UID,dia,i);N=secreta.length;MAX=intentosDe(secreta);actual=""}
@@ -159,6 +166,14 @@ function ir(v){
     ${cifras([[stats.j,"Jugadas"],[stats.g,"Ganadas"],[stats.j?Math.round(stats.g*100/stats.j)+"%":"0%","Aciertos"]])}<div id="msg" role="status"></div>`;
     f.innerHTML=(queda?btn(fin?"Siguiente palabra":"Jugar",fin?"siguiente":"jugar"):`<button class="btn" id="compartir">Compartir resultado</button>`)+`<button class="link" data-go="ranking">Ver ranking</button>`;
     if(!queda)$("compartir").onclick=compartir;
+  }else if(v==="admin"){
+    if(!esAdmin)return ir("inicio");
+    m.innerHTML=`<p class="eyebrow">SOLO ADMINISTRADOR</p><h1>Panel</h1>
+    <div class="card">${fila("Jugadores con puntos",'<span id="aj">…</span>')}${fila("Puntos en total",'<span id="ap">…</span>')}</div>
+    <h2>Zona de peligro</h2><p>Pone a cero los puntos de todos los jugadores, hoy y en total. No se puede deshacer.</p>
+    <button class="btn" id="reiniciar" style="background:#c8323c;margin-top:14px">Reiniciar puntos</button><div id="msg" role="status"></div>`;
+    f.innerHTML=btn("Volver al inicio","inicio");
+    $("reiniciar").onclick=paso1;resumen("admin/resumen");
   }else if(v==="ranking"){
     m.innerHTML=`<p class="eyebrow">PUNTOS GANADOS</p><h1>Top 50</h1><div style="display:flex;gap:8px">${[["hoy","Hoy"],["total","Total"]].map(([k,t])=>`<button class="k" style="height:42px;text-transform:none;${periodo===k?"background:#8b5cf6":""}" data-periodo="${k}">${t}</button>`).join("")}</div><div id="lista" class="rank card">Cargando…</div>`;
     f.innerHTML=btn(completo?"Ver resumen":terminado()?"Siguiente palabra":"Jugar",completo?"fin":terminado()?"siguiente":"jugar");
@@ -211,6 +226,9 @@ async function enviar(){
   // El servidor manda el progreso de este usuario (sirve al cambiar de teléfono)
   total=d.mias.total;
   if(d.mias.dia===juego.dia){
+    // Palabras ganadas cuyos puntos se reiniciaron
+    juego.anuladas=d.mias.partidas.filter(p=>p.puntos===0).map(p=>p.idx);
+    guardar("pd-diez-"+UID,juego);
     let cambio=false;
     for(const p of d.mias.partidas)if(!acabada(p.idx)){juego.partidas[p.idx]=p.intentos;cambio=true}
     if(cambio){
@@ -236,6 +254,30 @@ async function ranking(){
     }));
   }catch(e){if(vista==="ranking")aviso("No se pudo cargar el ranking. Revisa tu conexión y vuelve a abrirlo.")}
 }
+async function resumen(ruta,datos){
+  try{
+    const d=await api(ruta,datos);
+    if(vista==="admin"){$("aj").textContent=d.jugadores;$("ap").textContent=d.puntos}
+    return true;
+  }catch(e){if(vista==="admin")$("msg").textContent="No se pudo conectar con el servidor. Vuelve a intentarlo.";return false}
+}
+function alerta(titulo,texto,accion,alAceptar,palabra){
+  const d=$("alerta");d.hidden=false;
+  d.innerHTML=`<div role="alertdialog" aria-modal="true" aria-labelledby="at"><h2 id="at">⚠️ ${titulo}</h2><p>${texto}</p>${palabra?`<input id="conf" autocomplete="off" autocapitalize="characters" aria-label="Escribe ${palabra}" placeholder="Escribe ${palabra}">`:""}<button class="btn" id="si" style="background:#c8323c">${accion}</button><button class="link" id="no">Cancelar</button></div>`;
+  const si=$("si");
+  $("no").onclick=()=>d.hidden=true;
+  if(palabra){si.disabled=true;$("conf").oninput=e=>si.disabled=e.target.value.trim().toUpperCase()!==palabra}
+  si.onclick=()=>{d.hidden=true;alAceptar()};
+}
+function paso1(){alerta("¿Reiniciar los puntos?","Vas a poner a cero los puntos de <b>todos los jugadores</b>.","Continuar",paso2)}
+function paso2(){alerta("Última confirmación","Esta acción <b>no se puede deshacer</b>. Escribe REINICIAR para confirmar.","Borrar todos los puntos",reiniciar,"REINICIAR")}
+async function reiniciar(){
+  $("reiniciar").disabled=true;$("msg").textContent="Reiniciando…";
+  const ok=await resumen("admin/reiniciar",{confirmar:"REINICIAR"});
+  if(vista!=="admin")return;
+  $("reiniciar").disabled=false;
+  if(ok){$("msg").textContent="Listo. Todos los puntos están en cero.";enviar().catch(()=>{})}
+}
 async function compartir(){
   const marcas=juego.partidas.map((p,i)=>acerto(i)?"🟩":"⬛").join("");
   const t=`Palabra del día ${dia}\n${puntos()} puntos · ${juego.partidas.filter((p,i)=>acerto(i)).length}/${POR_DIA} palabras\n${marcas}`;
@@ -259,6 +301,7 @@ if(tg){
   try{tg.setHeaderColor("#1c2036");tg.setBackgroundColor("#1d1a27");tg.disableVerticalSwipes()}catch(e){}
   document.querySelector('[aria-label="Cerrar"]').addEventListener("click",()=>{if(vista==="inicio")tg.close()});
 }
+$("madmin").hidden=!esAdmin;
 ir("inicio");
 if(tg)enviar().catch(()=>{});
 </script>
