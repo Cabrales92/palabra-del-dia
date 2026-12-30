@@ -83,25 +83,34 @@ const PALABRAS=("campo playa nieve fuego tigre cebra perro gatos libro papel lap
 "mundo tierra agua lago rio mar isla puente torre casa techo pared suelo patio jardin flor hoja rama arbol raiz trigo maiz cacao cafe azucar miel pan sopa torta helado jugo vino " +
 "clave codigo dato red nube chip cable boton robot motor rueda freno llave puerta saco bolsa caja globo vela lampara manta toalla jabon peine espejo collar anillo bota zapato gorra traje falda blusa").split(" ");
 const EXTRA="sol mar luz pan sal rey oso ojo pie uva ola ley paz voz mes dos tres seis diez gol bar tren flor pez red faro lago rana lobo gato pato vaca leon mono puma foca buho nube luna rosa casa mesa silla mapa isla rio tigre playa nieve fuego libro queso leche fruta mango camino bosque jardin planta puerta espejo camisa zapato pelota musica guitarra ciudad pueblo puente castillo iglesia escuela maestro alumno cuaderno pizarra ventana cocina nevera cuchara cuchillo tenedor botella naranja manzana platano tomate cebolla patata frijol galleta chocolate helado verano primavera otoño invierno semana domingo sabado viernes jueves martes lunes conejo caballo tortuga delfin ballena tiburon paloma gallina cochino jirafa elefante mariposa hormiga abeja grillo lagarto estrella planeta cometa cascada desierto volcan ciclon arcoiris palmera semilla tabaco guayaba papaya sombrero bandera regalo fiesta amistad familia abuelo hermano vecino doctor pintor cantor".split(" ");
-const LISTA=[...new Set([...PALABRAS,...EXTRA])].filter(w=>/^[a-zñ]{3,8}$/.test(w));
-// Menos letras, menos intentos: mínimo 3, máximo 6
+const MAS="aire aceite ajedrez anillo antena arena armario avena avion azul bahia balcon bambu banco barco barrio bello bicho bigote bosque brazo brisa bruja burbuja cabra cacao cactus cadena caja calor campana canal canoa carne carta cartel cebra cerdo cereza cesta chaqueta chico ciervo cifra cinta circo ciruela cisne clavel cobre coco codigo cofre colina collar corona cortina cuadro cuento cuerda cueva culebra dado dedo diente disco dibujo dragon duende enano equipo escoba espada espiga espuma faja falda farol fecha finca flecha foto fuente fuerza gafas gallo ganso gaviota gigante globo gorila gorra granja grifo gruta guante guerra gusano haba hada harina helecho herida hielo hierro higo hilo hoja hombre hongo horno hotel hueco huerto huevo humo isleta jabon jarra jaula jinete joya juego jugo juguete lago lancha lata laurel lazo leche lechuga lengua letra libra lienzo lima lince llama llave lluvia lobo loro lupa madera madre maleta mango manta mapache marco mariposa martillo mazo medalla melena menta mercado mesero metal miel mimbre mochila moneda monte morsa mosca motor mueble muelle muro museo nabo nariz nata nave nido niebla nieto nogal norte nota novela nudo nuez oasis oliva olla onda orilla oveja padre paisaje pala paja palma pandero papel pared parque pasto pato pavo payaso pecera pecho peine pelo pepino pera perla pez piano pico piedra pierna pila pincel pino pipa pirata pizza placa plato plaza pluma polvo pomelo portal pozo prado premio primo pulga pulpo puma punto queso quinto racimo radio raiz rama rana rastro raton rayo receta recreo regla reino reloj remo resorte rezo rifa rima risa rizo roble roca rodilla ropa rueda ruido ruta sabana sabor saco sala salsa salto sandalia sapo sarten seda selva sello senda señal sierra siglo silbato silla sirena sobre sofa soga soldado sombra sopa sorpresa suela suelo suerte tabla tacón taco tallo tambor tapa tarde tarro taza teatro techo tecla tejado tela tema termo tesoro tiburon tienda tijera timbre tinta toalla tobillo toldo tomate tono torre torta trapo trebol trigo trineo trompa trompo tronco trueno tubo tucan tumba tunel turron uña urraca vacuna valle vapor vaquero vaso vecino vela vena venado ventana verde vereda vestido viaje vida vidrio viento vino violin visita viuda vocal volante yate yegua yema yeso yogur yugo zafiro zanja zarpa zorro zumo".split(" ");
+const LISTA=[...new Set([...PALABRAS,...EXTRA,...MAS])].filter(w=>/^[a-zñ]{3,8}$/.test(w));
+const POR_DIA=10;
 const intentosDe=p=>Math.min(6,Math.max(3,p.length));
-// La longitud cambia cada día: 5, 3, 6, 4, 7, 4, 8
-function palabraDe(dia){const n=Math.floor(Date.parse(dia+"T00:00:00Z")/864e5),largo=[5,3,6,4,7,4,8][n%7],l=LISTA.filter(w=>w.length===largo);return l[(Math.floor(n/7)*37+(n%7)*11)%l.length]}
+const puntosDe=p=>p.length*10;
+// Mezcla fija, igual en el juego y en el servidor
+const MEZCLA=(()=>{const a=LISTA.slice();let x=2026;for(let i=a.length-1;i>0;i--){x=(Math.imul(x,1664525)+1013904223)>>>0;const j=Math.floor(x/4294967296*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a})();
+// Diez palabras por día; no se repiten hasta agotar toda la lista
+const palabraDe=(dia,i)=>{const n=Math.floor(Date.parse(dia+"T00:00:00Z")/864e5);return MEZCLA[(n*POR_DIA+i)%MEZCLA.length]};
 const pad=n=>String(n).padStart(2,"0");
 const hoy=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Havana",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const leer=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const guardar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let N,MAX,dia,secreta,juego,actual="",vista="inicio";
-let stats=leer("pd-stats",{j:0,g:0,r:0,m:0,ult:""});
+let dia,juego,idx=0,secreta,N,MAX,actual="",vista="inicio",periodo="hoy";
+let stats=leer("pd-stats",{j:0,g:0,r:0,m:0});
+const acerto=i=>juego.partidas[i].includes(palabraDe(dia,i));
+const acabada=i=>acerto(i)||juego.partidas[i].length>=intentosDe(palabraDe(dia,i));
+const hechas=()=>juego.partidas.filter((p,i)=>acabada(i)).length;
+const puntos=()=>juego.partidas.reduce((t,p,i)=>t+(acerto(i)?puntosDe(palabraDe(dia,i)):0),0);
+const ganado=()=>acerto(idx);
+const terminado=()=>acabada(idx);
+function usar(i){idx=i;secreta=palabraDe(dia,i);N=secreta.length;MAX=intentosDe(secreta);actual=""}
 function cargarDia(){
   if(dia===hoy())return;
-  dia=hoy();secreta=palabraDe(dia);N=secreta.length;MAX=intentosDe(secreta);
-  const s=leer("pd-juego",null);
-  juego=s&&s.dia===dia&&s.sec===secreta?s:{dia,sec:secreta,intentos:[],inicio:0,seg:0};actual="";
+  dia=hoy();const s=leer("pd-diez",null);
+  juego=s&&s.dia===dia?s:{dia,partidas:Array.from({length:POR_DIA},()=>[])};
+  const i=juego.partidas.findIndex((p,k)=>!acabada(k));usar(i<0?POR_DIA-1:i);
 }
-const ganado=()=>juego.intentos.includes(secreta);
-const terminado=()=>ganado()||juego.intentos.length>=MAX;
 function evaluar(p){
   const r=Array(N).fill("no"),resto={};
   for(let i=0;i<N;i++){if(p[i]===secreta[i])r[i]="ok";else resto[secreta[i]]=(resto[secreta[i]]||0)+1}
@@ -111,44 +120,47 @@ function evaluar(p){
 const $=id=>document.getElementById(id);
 const fila=(a,b)=>`<div class="row"><b>${a}</b><span>${b}</span></div>`;
 const btn=(t,go)=>`<button class="btn" data-go="${go}">${t}</button>`;
+const cifras=l=>`<div class="stats">${l.map(x=>`<div><b>${x[0]}</b><small>${x[1]}</small></div>`).join("")}</div>`;
 function ir(v){
   cargarDia();$("menu").hidden=v!=="menu";if(v==="menu")return;
+  if(v==="siguiente"){const i=juego.partidas.findIndex((p,k)=>!acabada(k));if(i>=0)usar(i);v="jugar"}
   vista=v;const m=$("main"),f=$("foot");m.scrollTop=0;
+  const completo=hechas()===POR_DIA;
   if(v==="inicio"){
     const col=["#5b46c9","#5b46c9","#e58a12","#5b46c9","#14b8c4"];
-    m.innerHTML=`<p class="eyebrow">DISPONIBLE HOY</p><h1>La Palabra del Día</h1><p>Descubre tu palabra de hoy.</p>
+    m.innerHTML=`<p class="eyebrow">DISPONIBLE HOY</p><h1>La Palabra del Día</h1><p>Diez palabras nuevas cada día.</p>
     <div class="art" aria-hidden="true">${col.map((c,i)=>`<i style="--c:${c};left:${i*20-1}%;top:${18+i*27}px"></i>`).join("")}</div>
-    <div class="card">${fila("Tu reto",N+" letras")}${fila("Tus oportunidades",MAX+" intentos")}${fila("Ranking","Top 50")}</div>`;
-    f.innerHTML=btn(terminado()?"Ver resultado":juego.intentos.length?"Continuar":"Jugar",terminado()?"fin":"jugar")+`<button class="link" data-go="ayuda">Cómo se juega</button>`;
+    <div class="card">${fila("Hoy",hechas()+" de "+POR_DIA+" palabras")}${fila("Tus puntos de hoy",puntos())}${fila("Ranking","Top 50")}</div>`;
+    f.innerHTML=btn(completo?"Ver resumen":hechas()||juego.partidas[idx].length?"Continuar":"Jugar",completo?"fin":terminado()?"siguiente":"jugar")+`<button class="link" data-go="ayuda">Cómo se juega</button>`;
   }else if(v==="ayuda"){
     m.innerHTML=`<p class="eyebrow">ANTES DE JUGAR</p><h1>Lee las pistas</h1>
-    <div class="card">${fila("Una partida","Cada día")}${fila("De 3 a 8 letras","De 3 a 6 intentos")}${fila("Hoy",N+" letras · "+MAX+" intentos")}${fila("Pistas","Verde · Amarillo · Gris")}</div>
+    <div class="card">${fila("Cada día",POR_DIA+" palabras")}${fila("De 3 a 8 letras","De 3 a 6 intentos")}${fila("Puntos","10 por letra")}</div>
     <h2>Los colores</h2><p>Verde: exacta. Amarillo: otra posición. Gris: ausente.</p>
-    <h2>Comparte tus pistas</h2><p>Al terminar, comparte casillas de colores sin revelar la palabra.</p>`;
-    f.innerHTML=btn("Jugar",terminado()?"fin":"jugar");
+    <h2>Puntos</h2><p>Solo sumas si completas la palabra. Una de 4 letras vale 40 puntos y una de 6 vale 60.</p>`;
+    f.innerHTML=btn("Jugar",completo?"fin":terminado()?"siguiente":"jugar");
   }else if(v==="jugar"){
     if(terminado())return ir("fin");
-    if(!juego.inicio){juego.inicio=Date.now();guardar("pd-juego",juego)}
-    api("start").catch(()=>{});
-    m.innerHTML=`<div id="grid"></div><div id="msg" role="status"></div><div id="kb"></div>`;f.innerHTML="";pintar();
+    m.innerHTML=`<p class="eyebrow" style="text-align:center">PALABRA ${idx+1} DE ${POR_DIA} · ${puntosDe(secreta)} PUNTOS</p><div id="grid"></div><div id="msg" role="status"></div><div id="kb"></div>`;f.innerHTML="";pintar();
   }else if(v==="fin"){
-    const fin=terminado();
-    m.innerHTML=`<p class="eyebrow">${fin?"RESULTADO DE HOY":"ESTADÍSTICAS"}</p><h1>${!fin?"Tu historial":ganado()?"¡La adivinaste!":"Casi…"}</h1>
-    ${fin?`<p>La palabra era <b>${secreta.toUpperCase()}</b>. Vuelve mañana por otra.</p><pre style="text-align:center;font-size:22px;line-height:1.2">${emojis()}</pre>`:""}
-    <div class="stats">${[[stats.j,"Jugadas"],[stats.j?Math.round(stats.g*100/stats.j):0,"% ganadas"],[stats.r,"Racha"],[stats.m,"Mejor"]].map(x=>`<div><b>${x[0]}</b><small>${x[1]}</small></div>`).join("")}</div><div id="msg" role="status"></div>`;
-    f.innerHTML=fin?`<button class="btn" id="compartir">Compartir resultado</button><button class="link" data-go="ranking">Ver ranking</button>`:btn("Jugar","jugar");
-    if(fin)$("compartir").onclick=compartir;
+    const fin=terminado(),queda=!completo;
+    m.innerHTML=`<p class="eyebrow">${completo?"RESUMEN DE HOY":fin?"PALABRA "+(idx+1)+" DE "+POR_DIA:"ESTADÍSTICAS"}</p>
+    <h1>${fin?(ganado()?"+"+puntosDe(secreta)+" puntos":"Casi…"):"Tu historial"}</h1>
+    ${fin?`<p>La palabra era <b>${secreta.toUpperCase()}</b>.${completo?" Vuelve mañana por otras diez.":""}</p><pre style="text-align:center;font-size:20px;line-height:1.2">${emojis()}</pre>`:""}
+    ${cifras([[puntos(),"Puntos hoy"],[hechas()+"/"+POR_DIA,"Palabras"],[stats.r,"Racha"],[stats.m,"Mejor"]])}
+    ${cifras([[stats.j,"Jugadas"],[stats.g,"Ganadas"],[stats.j?Math.round(stats.g*100/stats.j)+"%":"0%","Aciertos"]])}<div id="msg" role="status"></div>`;
+    f.innerHTML=(queda?btn(fin?"Siguiente palabra":"Jugar",fin?"siguiente":"jugar"):`<button class="btn" id="compartir">Compartir resultado</button>`)+`<button class="link" data-go="ranking">Ver ranking</button>`;
+    if(!queda)$("compartir").onclick=compartir;
   }else if(v==="ranking"){
-    m.innerHTML=`<p class="eyebrow">HOY</p><h1>Top 50</h1><div id="lista" class="rank card">Cargando…</div>`;
-    f.innerHTML=btn(terminado()?"Ver resultado":"Jugar",terminado()?"fin":"jugar");
+    m.innerHTML=`<p class="eyebrow">PUNTOS GANADOS</p><h1>Top 50</h1><div style="display:flex;gap:8px">${[["hoy","Hoy"],["total","Total"]].map(([k,t])=>`<button class="k" style="height:42px;text-transform:none;${periodo===k?"background:#8b5cf6":""}" data-periodo="${k}">${t}</button>`).join("")}</div><div id="lista" class="rank card">Cargando…</div>`;
+    f.innerHTML=btn(completo?"Ver resumen":terminado()?"Siguiente palabra":"Jugar",completo?"fin":terminado()?"siguiente":"jugar");
     ranking();
   }
 }
-function emojis(){return juego.intentos.map(p=>evaluar(p).map(c=>({ok:"🟩",casi:"🟨",no:"⬛"}[c])).join("")).join("\n")}
+function emojis(){return juego.partidas[idx].map(p=>evaluar(p).map(c=>({ok:"🟩",casi:"🟨",no:"⬛"}[c])).join("")).join("\n")}
 function pintar(){
   let g="";const est={},peso={no:1,casi:2,ok:3};
   for(let i=0;i<MAX;i++){
-    const p=juego.intentos[i],w=p||(i===juego.intentos.length?actual:""),r=p?evaluar(p):[];
+    const hechos=juego.partidas[idx],p=hechos[i],w=p||(i===hechos.length?actual:""),r=p?evaluar(p):[];
     if(p)[...p].forEach((l,j)=>{if(!est[l]||peso[r[j]]>peso[est[l]])est[l]=r[j]});
     g+=`<div class="fila" style="grid-template-columns:repeat(${N},1fr)">${[...Array(N).keys()].map(j=>`<div class="t ${r[j]||(w[j]?"lleno":"")}">${w[j]||""}</div>`).join("")}</div>`;
   }
@@ -159,24 +171,21 @@ function pintar(){
 function tecla(k){
   if(vista!=="jugar"||!$("menu").hidden||terminado())return;
   if(dia!==hoy())return ir("inicio");
+  const hechos=juego.partidas[idx];
   if(k==="Backspace")actual=actual.slice(0,-1);
   else if(k==="Enter"){
-    if(actual.length<N){$("msg").textContent="Faltan letras";const f=$("grid").children[juego.intentos.length];f.classList.remove("shake");void f.offsetWidth;f.classList.add("shake");return}
-    juego.intentos.push(actual);actual="";
+    if(actual.length<N){$("msg").textContent="Faltan letras";const f=$("grid").children[hechos.length];f.classList.remove("shake");void f.offsetWidth;f.classList.add("shake");return}
+    hechos.push(actual);actual="";guardar("pd-diez",juego);
     if(terminado())cerrar();
-    guardar("pd-juego",juego);
-    if(ganado())enviar().catch(()=>{});
   }else if(/^[a-zñ]$/i.test(k)&&actual.length<N)actual+=k.toLowerCase();
   else return;
   $("msg").textContent="";pintar();
-  if(terminado()){const d=dia;setTimeout(()=>{if(vista==="jugar"&&dia===d)ir("fin")},1300)}
+  if(terminado()){const d=dia,i=idx;setTimeout(()=>{if(vista==="jugar"&&dia===d&&idx===i)ir("fin")},1300)}
 }
 function cerrar(){
-  juego.seg=Math.round((Date.now()-juego.inicio)/1000);
-  const ayer=new Date(Date.parse(dia+"T00:00:00Z")-864e5).toISOString().slice(0,10);
   stats.j++;
-  if(ganado()){stats.g++;stats.r=stats.ult===ayer?stats.r+1:1;stats.m=Math.max(stats.m,stats.r);stats.ult=dia}else stats.r=0;
-  guardar("pd-stats",stats);guardar("pd-juego",juego);
+  if(ganado()){stats.g++;stats.r++;stats.m=Math.max(stats.m,stats.r)}else stats.r=0;
+  guardar("pd-stats",stats);enviar().catch(()=>{});
 }
 async function api(ruta,datos){
   if(!API||!tg)throw new Error("sin ranking");
@@ -187,32 +196,35 @@ async function api(ruta,datos){
     return await r.json();
   }finally{clearTimeout(t)}
 }
-const enviar=()=>api("score",{dia:juego.dia,intentos:juego.intentos});
+// Envía todas las palabras terminadas hoy; el servidor cuenta cada una una sola vez
+const enviar=()=>api("score",{dia:juego.dia,partidas:juego.partidas.map((intentos,idx)=>({idx,intentos})).filter(x=>acabada(x.idx))});
 function aviso(t){const p=document.createElement("p");p.style.padding="14px 0";p.textContent=t;$("lista").replaceChildren(p)}
 async function ranking(){
   if(!tg)return aviso("Abre el juego desde Telegram para ver el ranking.");
-  if(!API)return aviso("El ranking aún no está configurado.");
+  const pedido=periodo;
   try{
-    // Reenvía la puntuación por si falló antes (el servidor solo guarda la primera)
-    const d=ganado()?await enviar():await api("top");
-    if(vista!=="ranking")return;
-    if(!d.top.length)return aviso("Todavía no hay puntuaciones hoy.");
-    $("lista").replaceChildren(...d.top.map((x,i)=>{
+    const d=await enviar();
+    if(vista!=="ranking"||pedido!==periodo)return;
+    if(!d[pedido].length)return aviso("Todavía no hay puntos. Completa una palabra para aparecer.");
+    $("lista").replaceChildren(...d[pedido].map((x,i)=>{
       const r=document.createElement("div");r.className="row";
-      [["b",i+1],["span",x.nombre+(x.yo?" (tú)":"")],["span",x.intentos+"/"+MAX+" · "+(x.seg>=86400?"—":x.seg+" s")]].forEach(([n,v])=>{const e=document.createElement(n);e.textContent=v;r.append(e)});
+      [["b",i+1],["span",x.nombre+(x.yo?" (tú)":"")],["span",x.puntos+" pts"]].forEach(([n,v])=>{const e=document.createElement(n);e.textContent=v;r.append(e)});
       return r;
     }));
   }catch(e){if(vista==="ranking")aviso("No se pudo cargar el ranking. Revisa tu conexión y vuelve a abrirlo.")}
 }
 async function compartir(){
-  const t=`Palabra del día ${dia} · ${ganado()?juego.intentos.length:"X"}/${MAX}\n${emojis()}`;
+  const marcas=juego.partidas.map((p,i)=>acerto(i)?"🟩":"⬛").join("");
+  const t=`Palabra del día ${dia}\n${puntos()} puntos · ${juego.partidas.filter((p,i)=>acerto(i)).length}/${POR_DIA} palabras\n${marcas}`;
   if(tg){tg.openTelegramLink("https://t.me/share/url?url="+encodeURIComponent(location.origin+location.pathname)+"&text="+encodeURIComponent(t));return}
   try{await navigator.clipboard.writeText(t);$("msg").textContent="Copiado. Pégalo donde quieras."}
   catch(e){$("msg").innerHTML="";const a=document.createElement("textarea");a.value=t;a.rows=7;a.style.width="100%";$("msg").append(a);a.select()}
 }
 document.addEventListener("click",e=>{
   const g=e.target.closest("[data-go]"),k=e.target.closest("[data-k]");
-  if(g)ir(g.dataset.go);else if(k)tecla(k.dataset.k);else if(e.target.id==="menu")$("menu").hidden=true;
+  const p=e.target.closest("[data-periodo]");
+  if(p){periodo=p.dataset.periodo;ir("ranking")}
+  else if(g)ir(g.dataset.go);else if(k)tecla(k.dataset.k);else if(e.target.id==="menu")$("menu").hidden=true;
 });
 document.addEventListener("keydown",e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==="INPUT")return;
