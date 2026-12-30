@@ -66,6 +66,23 @@ form button{border:0;border-radius:12px;background:#8b5cf6;color:#fff;font-weigh
 .borrar{border:1px solid #f4918f;background:none;color:#f4918f;border-radius:10px;padding:8px 10px;font-size:13px;font-weight:700;cursor:pointer;flex:none}
 .borrar:disabled{opacity:.35;cursor:default}
 .vacio{padding:14px 0}
+.campos{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.campos label{display:block;font-weight:700;font-size:14px}
+.campos input{display:block;margin-top:6px}
+.campos button{padding:16px}
+form.campos .btn{background:var(--grad);border-radius:18px}
+#pago .card .quien{min-width:0;overflow-wrap:anywhere}
+#pago .quien small{display:block;color:var(--muted)}
+#pago .quien b{font-size:1.05rem;user-select:all;font-variant-numeric:tabular-nums}
+#pago .copiar{flex:none;font-size:13px}
+.copiar,.si{border:0;border-radius:10px;background:#8b5cf6;color:#fff;font-weight:700;padding:8px 12px;cursor:pointer}
+.pend{padding:12px 0;border-bottom:1px solid #ffffff14;overflow-wrap:anywhere}
+.pend:last-child{border:0}
+.pend small{display:block;color:var(--muted);font-size:13px}
+.pend p{margin-top:6px;user-select:all}
+.acciones{display:flex;gap:10px;margin-top:10px}
+.acciones button{flex:1;padding:10px;font-size:15px}
+.acciones .si{background:#2f9e5b}
 .btn:disabled{opacity:.45;cursor:default}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;700&display=swap">
@@ -118,6 +135,7 @@ const guardar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const TG=window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData?Telegram.WebApp:null;
 const UID=TG&&TG.initDataUnsafe.user?String(TG.initDataUnsafe.user.id):(leer("pd-anon",null)||(()=>{const v="anon"+Math.floor(Math.random()*1e9);guardar("pd-anon",v);return v})());
 const ADMIN="8006522500",esAdmin=!!TG&&UID===ADMIN;
+let acceso=esAdmin||leer("pd-acceso-"+UID,false),pagoInfo=null,pagoError=false;
 let total=null,dia,juego,idx=0,secreta,N,MAX,actual="",vista="inicio",periodo="hoy";
 let stats=leer("pd-stats-"+UID,{j:0,g:0,r:0,m:0});
 const acerto=i=>juego.partidas[i].includes(palabraDe(UID,dia,i));
@@ -145,7 +163,8 @@ const btn=(t,go)=>`<button class="btn" data-go="${go}">${t}</button>`;
 const cifras=l=>`<div class="stats">${l.map(x=>`<div><b>${x[0]}</b><small>${x[1]}</small></div>`).join("")}</div>`;
 function ir(v){
   cargarDia();$("menu").hidden=v!=="menu";if(v==="menu")return;
-  if(v==="siguiente"){const i=juego.partidas.findIndex((p,k)=>!acabada(k));if(i>=0)usar(i);v="jugar"}
+  if(v==="siguiente"&&acceso){const i=juego.partidas.findIndex((p,k)=>!acabada(k));if(i>=0)usar(i);v="jugar"}
+  if(!acceso&&["jugar","siguiente","fin"].includes(v))v="pago";
   vista=v;const m=$("main"),f=$("foot");m.scrollTop=0;
   const completo=hechas()===POR_DIA;
   if(v==="inicio"){
@@ -153,10 +172,11 @@ function ir(v){
     m.innerHTML=`<p class="eyebrow">DISPONIBLE HOY</p><h1>La Palabra del Día</h1><p>Diez palabras nuevas cada día.</p>
     <div class="art" aria-hidden="true">${col.map((c,i)=>`<i style="--c:${c};left:${i*20-1}%;top:${18+i*27}px"></i>`).join("")}</div>
     <div class="card">${fila("Hoy",hechas()+" de "+POR_DIA+" palabras")}${fila("Tus puntos de hoy",puntos())}${fila("Ranking","Top 50")}</div>`;
-    f.innerHTML=btn(completo?"Ver resumen":hechas()||juego.partidas[idx].length?"Continuar":"Jugar",completo?"fin":terminado()?"siguiente":"jugar")+`<button class="link" data-go="ayuda">Cómo se juega</button>`;
+    f.innerHTML=btn(!acceso?"Pagar para jugar":completo?"Ver resumen":hechas()||juego.partidas[idx].length?"Continuar":"Jugar",completo?"fin":terminado()?"siguiente":"jugar")+`<button class="link" data-go="ayuda">Cómo se juega</button>`;
   }else if(v==="ayuda"){
     m.innerHTML=`<p class="eyebrow">ANTES DE JUGAR</p><h1>Lee las pistas</h1>
     <div class="card">${fila("Cada día",POR_DIA+" palabras")}${fila("De 3 a 8 letras","De 3 a 6 intentos")}${fila("Puntos","10 por letra")}</div>
+    <h2>Acceso</h2><p>Para jugar hay que pagar y esperar a que el administrador confirme la transferencia.</p>
     <h2>Los colores</h2><p>Verde: exacta. Amarillo: otra posición. Rojo claro: no está en la palabra.</p>
     <h2>Puntos</h2><p>Solo sumas si completas la palabra. Una de 4 letras vale 40 puntos y una de 6 vale 60.</p>`;
     f.innerHTML=btn("Jugar",completo?"fin":terminado()?"siguiente":"jugar");
@@ -172,16 +192,26 @@ function ir(v){
     ${cifras([[stats.j,"Jugadas"],[stats.g,"Ganadas"],[stats.j?Math.round(stats.g*100/stats.j)+"%":"0%","Aciertos"]])}<div id="msg" role="status"></div>`;
     f.innerHTML=(queda?btn(fin?"Siguiente palabra":"Jugar",fin?"siguiente":"jugar"):`<button class="btn" id="compartir">Compartir resultado</button>`)+`<button class="link" data-go="ranking">Ver ranking</button>`;
     if(!queda)$("compartir").onclick=compartir;
+  }else if(v==="pago"){
+    m.innerHTML=`<p class="eyebrow">ACCESO AL JUEGO</p><h1>Activa tu juego</h1><div id="pago"></div><div id="msg" role="status"></div>`;
+    f.innerHTML=btn("Volver al inicio","inicio");
+    pagoError=false;pintarPago();verificar();
   }else if(v==="admin"){
     if(!esAdmin)return ir("inicio");
     m.innerHTML=`<p class="eyebrow">SOLO ADMINISTRADOR</p><h1>Panel</h1>
     <div class="card">${fila("Jugadores con puntos",'<span id="aj">…</span>')}${fila("Puntos en total",'<span id="ap">…</span>')}</div>
+    <h2>Pagos por confirmar</h2><div id="pendientes" class="card">Cargando…</div>
+    <h2>Datos de pago</h2><form id="cfg" class="campos">
+    <label>Número de tarjeta<input id="ctarjeta" inputmode="numeric" required></label>
+    <label>Teléfono de confirmación<input id="ctel" inputmode="tel" required></label>
+    <label>Importe a pagar (opcional)<input id="cmonto" maxlength="30" placeholder="Ej.: 100 CUP"></label>
+    <button class="btn" id="cguardar" disabled>Guardar datos de pago</button></form>
     <h2>Jugadores</h2><input id="buscar" type="search" placeholder="Buscar por nombre o usuario" aria-label="Buscar jugador" autocomplete="off">
     <div id="jugadores" class="card">Cargando…</div>
     <h2>Zona de peligro</h2><p>Pone a cero los puntos de todos los jugadores, hoy y en total. No se puede deshacer.</p>
-    <button class="btn" id="reiniciar" style="background:#c8323c;margin-top:14px">Eliminar puntos de todos</button><div id="msg" role="status"></div>`;
-    f.innerHTML=btn("Volver al inicio","inicio");
-    $("reiniciar").onclick=paso1;$("buscar").oninput=pintarJugadores;resumen("admin/resumen");
+    <button class="btn" id="reiniciar" style="background:#c8323c;margin-top:14px">Eliminar puntos de todos</button>`;
+    f.innerHTML=`<div id="msg" role="status"></div>`+btn("Volver al inicio","inicio");
+    $("reiniciar").onclick=paso1;$("buscar").oninput=pintarJugadores;$("cfg").onsubmit=guardarPago;cfgCargada=false;resumen("admin/resumen");
   }else if(v==="ranking"){
     m.innerHTML=`<p class="eyebrow">PUNTOS GANADOS</p><h1>Top 50</h1><div style="display:flex;gap:8px">${[["hoy","Hoy"],["total","Total"]].map(([k,t])=>`<button class="k" style="height:42px;text-transform:none;${periodo===k?"background:#8b5cf6":""}" data-periodo="${k}">${t}</button>`).join("")}</div><div id="lista" class="rank card">Cargando…</div>`;
     f.innerHTML=btn(completo?"Ver resumen":terminado()?"Siguiente palabra":"Jugar",completo?"fin":terminado()?"siguiente":"jugar");
@@ -224,7 +254,7 @@ async function api(ruta,datos){
   const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
   try{
     const r=await fetch(API.replace(/\/$/,"")+"/"+ruta,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,...datos}),signal:c.signal});
-    if(!r.ok)throw new Error(r.status);
+    if(!r.ok){const x=await r.json().catch(()=>({}));throw Object.assign(new Error(r.status),{msg:x.error})}
     return await r.json();
   }finally{clearTimeout(t)}
 }
@@ -232,6 +262,7 @@ async function api(ruta,datos){
 async function enviar(){
   const d=await api("score",{dia:juego.dia,partidas:juego.partidas.map((intentos,idx)=>({idx,intentos})).filter(x=>acabada(x.idx))});
   // El servidor manda el progreso de este usuario (sirve al cambiar de teléfono)
+  aplicar(d);
   total=d.mias.total;
   if(d.mias.dia===juego.dia){
     // Palabras ganadas cuyos puntos se reiniciaron
@@ -291,13 +322,74 @@ function eliminar(j){
       }
     }));
 }
+let cfgCargada=false;
+function aplicar(d){
+  acceso=esAdmin||!!d.acceso;guardar("pd-acceso-"+UID,acceso);
+  if(d.pago)pagoInfo=d;
+}
+async function verificar(){
+  if(!tg)return;
+  try{
+    aplicar(await api("estado"));pagoError=false;
+    if(vista==="pago"){if(acceso){ir("inicio");enviar().catch(()=>{})}else pintarPago()}
+    else if(vista==="inicio")ir("inicio");
+    else if(vista==="jugar"&&!acceso)ir("pago");
+  }catch(e){pagoError=true;if(vista==="pago")pintarPago()}
+}
+function pintarPago(){
+  const c=$("pago");if(!c)return;
+  if(!tg){c.innerHTML="<p>Abre el juego desde Telegram para pagar y jugar.</p>";return}
+  if(!pagoInfo){c.innerHTML=pagoError?`<p>No se pudo conectar con el servidor.</p><button class="btn" id="reintentar" style="margin-top:14px">Reintentar</button>`:"<p>Cargando…</p>";if(pagoError)$("reintentar").onclick=()=>{pagoError=false;pintarPago();verificar()};return}
+  const {estado,txid,pago}=pagoInfo;
+  if(c.dataset.estado===estado+txid&&$("txid"))return; // conserva lo escrito
+  c.dataset.estado=estado+txid;
+  const dato=(t,v,id)=>`<div class="row"><div class="quien"><small>${t}</small><b>${esc(v)}</b></div><button type="button" class="copiar" data-copiar="${id}">Copiar</button></div>`;
+  const formulario=boton=>`<form id="fp" class="campos"><label>ID de la transferencia<input id="txid" maxlength="40" autocomplete="off" autocapitalize="characters" required></label><button class="btn" id="enviarpago">${boton}</button></form>`;
+  if(estado==="pendiente")c.innerHTML=`<p><b>⏳ Pago en revisión.</b> El administrador debe confirmarlo.</p><div class="card">${fila("ID enviado",esc(txid))}</div><button class="btn" id="comprobar" style="margin-top:14px">Comprobar estado</button><h2>¿Te equivocaste de ID?</h2>${formulario("Corregir ID")}`;
+  else c.innerHTML=`${estado==="rechazado"?`<p><b>❌ No se pudo confirmar el pago</b> con el ID ${esc(txid)}. Revísalo y envíalo de nuevo.</p>`:""}
+    <p>1. Transfiere${pago.monto?" <b>"+esc(pago.monto)+"</b>":""} a esta tarjeta.<br>2. Confirma la transferencia al número de abajo.<br>3. Escribe el ID de la transferencia.</p>
+    <div class="card">${dato("Tarjeta",pago.tarjeta,"tarjeta")}${dato("Confirmar al número",pago.telefono,"telefono")}</div>${formulario("Enviar para revisión")}`;
+  if($("comprobar"))$("comprobar").onclick=async()=>{$("msg").textContent="Comprobando…";await verificar();if(vista==="pago")$("msg").textContent=pagoError?"No se pudo conectar.":"Todavía no está confirmado."};
+  c.querySelectorAll("[data-copiar]").forEach(x=>x.onclick=async()=>{
+    const v=pago[x.dataset.copiar].replace(/ /g,"");
+    try{await navigator.clipboard.writeText(v);x.textContent="Copiado"}catch(e){$("msg").textContent="Mantén pulsado el número para copiarlo."}
+  });
+  $("fp").onsubmit=async e=>{
+    e.preventDefault();const t=$("txid").value.trim();$("enviarpago").disabled=true;$("msg").textContent="Enviando…";
+    try{aplicar(await api("pagar",{txid:t}));if(vista!=="pago")return;if(acceso)return ir("inicio");$("msg").textContent="";pintarPago()}
+    catch(x){if(vista!=="pago")return;$("msg").textContent=x.msg||"No se pudo enviar. Revisa tu conexión.";$("enviarpago").disabled=false}
+  };
+}
+function pintarPendientes(l){
+  const c=$("pendientes");
+  if(!l.length){c.replaceChildren(nodo("p","vacio","No hay pagos pendientes."));return}
+  c.replaceChildren(...l.map(p=>{
+    const r=nodo("div","pend"),quien=nodo("div","quien"),botones=nodo("div","acciones");
+    quien.append(nodo("b","",p.nombre||"Jugador"),nodo("small","",p.usuario?"@"+p.usuario:"sin nombre de usuario"),nodo("small","",new Date(p.fecha).toLocaleString("es")),nodo("p","","ID: "+p.txid));
+    for(const [texto,clase,estado] of [["Confirmar","si","aprobado"],["Rechazar","borrar","rechazado"]]){
+      const x=nodo("button",clase,texto);
+      x.onclick=()=>alerta(texto+" pago",(estado==="aprobado"?"Comprueba que recibiste el dinero. Se habilitará el juego para ":"No se habilitará el juego para ")+"<b>"+esc(p.nombre||"Jugador")+"</b>.<br>ID: <b>"+esc(p.txid)+"</b>",texto,async()=>{
+        if(await resumen("admin/pago",{uid:p.uid,txid:p.txid,estado})&&vista==="admin")$("msg").textContent=estado==="aprobado"?"Pago confirmado.":"Pago rechazado.";
+      });
+      botones.append(x);
+    }
+    r.append(quien,botones);return r;
+  }));
+}
+async function guardarPago(e){
+  e.preventDefault();$("msg").textContent="Guardando…";
+  if(await resumen("admin/config",{tarjeta:$("ctarjeta").value,telefono:$("ctel").value,monto:$("cmonto").value})&&vista==="admin")$("msg").textContent="Datos de pago guardados.";
+  $("msg")&&$("msg").scrollIntoView({block:"nearest"});
+}
 async function resumen(ruta,datos){
   try{
     const d=await api(ruta,datos);
-    if(vista==="admin"){$("aj").textContent=d.jugadores;$("ap").textContent=d.puntos;jugadores=d.lista;pintarJugadores()}
+    if(vista==="admin"){$("aj").textContent=d.jugadores;$("ap").textContent=d.puntos;jugadores=d.lista;pintarJugadores();pintarPendientes(d.pendientes);
+      // No pisar lo que se esté escribiendo
+      if(!cfgCargada||ruta==="admin/config"){$("ctarjeta").value=d.pago.tarjeta;$("ctel").value=d.pago.telefono;$("cmonto").value=d.pago.monto;cfgCargada=true;$("cguardar").disabled=false}}
     return true;
   }catch(e){
-    if(vista==="admin"){$("msg").textContent="No se pudo conectar con el servidor. Vuelve a intentarlo.";if(!jugadores.length)$("jugadores").textContent="No se pudo cargar la lista."}
+    if(vista==="admin"){$("msg").textContent=e.msg||"No se pudo conectar con el servidor. Vuelve a intentarlo.";if(!jugadores.length)$("jugadores").textContent="No se pudo cargar la lista."}
     return false;
   }
 }
@@ -343,7 +435,8 @@ if(tg){
 }
 $("madmin").hidden=!esAdmin;
 ir("inicio");
-if(tg)enviar().catch(()=>{});
+if(tg)verificar().then(()=>enviar()).catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!acceso)verificar()});
 </script>
 </body>
 </html>
