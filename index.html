@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<title>Palabra del día</title>
+<title>ASERE ADIVINA!</title>
 <style>
 /* Una columna tipo app móvil: cabecera, vista, botón fijo abajo */
 :root{color-scheme:dark;--bg:#1d1a27;--bg2:#271a29;--card:#2a2833;--line:#57545f;--fg:#f4f3f7;--muted:#bdb9c8;--lila:#bfa2ff;--link:#3b8cff;--ok:#2f9e5b;--casi:#c99a12;--no:#f4918f;--key:#6a667a;--grad:linear-gradient(90deg,#4f7cff,#8b5cf6 55%,#e0479f)}
@@ -104,6 +104,10 @@ fieldset label{margin-top:10px}
 #grid.largo .t{font-size:1.05rem;border-radius:6px;min-width:0}
 .cifra{padding:16px 20px;text-align:center}.cifra small{display:block;color:var(--muted)}.cifra strong{font-size:2rem;color:#5fd68c;overflow-wrap:anywhere}
 #menu [hidden]{display:none}
+select,textarea{display:block;width:100%;margin-top:6px;font:inherit;background:#17151f;color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:12px}
+textarea{resize:vertical}
+.contacto{display:block;width:100%;margin-top:6px}
+#alerta>div{max-height:85vh;overflow-y:auto;overflow-wrap:anywhere}
 .btn:disabled{opacity:.45;cursor:default}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;700&display=swap">
@@ -113,7 +117,7 @@ fieldset label{margin-top:10px}
 <div id="app">
 <header>
 <button class="ico" data-go="menu" aria-label="Menú"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-<b>Palabra del día</b>
+<b>ASERE ADIVINA!</b>
 <button class="ico" data-go="ranking" aria-label="Ranking"><svg viewBox="0 0 24 24"><path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4c0 3 1.5 5 4 5M16 6h4c0 3-1.5 5-4 5M12 14v5M8 20h8"/></svg></button>
 <button class="ico" data-go="inicio" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
 </header>
@@ -122,7 +126,7 @@ fieldset label{margin-top:10px}
 </div>
 <div id="alerta" hidden></div>
 <div id="menu" hidden><nav>
-<button data-go="inicio">Inicio</button><button data-go="ayuda">Cómo se juega</button><button data-go="ranking">Ranking</button><button data-go="invitar">Invitar amigos</button><button data-go="stats">Mis estadísticas</button><button data-go="admin" id="madmin" hidden>Administración</button>
+<button data-go="inicio">Inicio</button><button data-go="ayuda">Cómo se juega</button><button data-go="ranking">Ranking</button><button data-go="invitar">Invitar amigos</button><button data-go="stats">Mis estadísticas</button><button data-contacto id="mcontacto">Contactar al administrador</button><button data-go="admin" id="madmin" hidden>Administración</button>
 </nav></div>
 <script>
 const API="https://ranking.adriancabralesbalsa.workers.dev";
@@ -131,7 +135,7 @@ const tg=window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData?Telegram.Web
 const UID=tg&&tg.initDataUnsafe.user?String(tg.initDataUnsafe.user.id):"";
 const esAdmin=UID===ADMIN;
 let E=null,fallo="",vista="inicio",actual="",ocupado=false,pestana="vivo",rank=null,recibido=0,planElegido=0;
-let modo="normal",jugadores=[],cargado=false,entregado=null;
+let modo="normal",jugadores=[],encolados=null,cargado=false,entregado=null;
 
 /* ---------- utilidades ---------- */
 const $=id=>document.getElementById(id);
@@ -156,6 +160,15 @@ async function api(ruta,datos){
     if(!r.ok)throw Object.assign(new Error(),{msg:d.error,sinAcceso:d.sinAcceso});
     return d;
   }finally{clearTimeout(t)}
+}
+function contactar(){
+  if(!E?.contacto)return alertaSimple("El administrador todavía no configuró su contacto.");
+  tg.openTelegramLink("https://t.me/"+encodeURIComponent(E.contacto));
+}
+function alertaSimple(t){
+  const d=$("alerta");d.hidden=false;
+  d.innerHTML=`<div role="alertdialog" aria-modal="true"><p>${esc(t)}</p><button class="btn" id="no" style="margin-top:14px">Entendido</button></div>`;
+  $("no").onclick=()=>d.hidden=true;
 }
 const texto=e=>e.msg||"Sin conexión con el servidor. Vuelve a intentarlo.";
 
@@ -215,7 +228,7 @@ function ir(v,refresco){
     if(!tg)datos=`<p style="margin-top:18px">Abre el juego desde Telegram para jugar.</p>`;
     else if(E)datos=`<div class="card">${fila("Puntos de la semana",E.puntos)}${fila("El ranking cierra en",`<span data-cuenta>${falta(restante())}</span>`)}${fila("Suscripción",esAdmin?"Administrador":E.acceso?"Hasta "+esc(fecha(E.vence)):E.estado==="pendiente"?"En revisión":E.estado==="vencido"?"Vencida":"Sin activar")}</div>`;
     else datos=`<p style="margin-top:18px">${fallo?esc(fallo):"Cargando…"}</p>`;
-    m.innerHTML=`<p class="eyebrow">JUEGA SIN LÍMITE</p><h1>La Palabra del Día</h1><p>Adivina todas las palabras que quieras.</p>
+    m.innerHTML=`<p class="eyebrow">JUEGA SIN LÍMITE</p><h1>ASERE ADIVINA!</h1><p>Adivina todas las palabras que quieras.</p>
     ${tg&&E?.acceso?tarjetaReto():""}<div class="art" aria-hidden="true">${col.map((c,i)=>`<i style="--c:${c};left:${i*20-1}%;top:${18+i*27}px"></i>`).join("")}</div>${datos}`;
     f.innerHTML=(!tg?"":E?btn(E.acceso?"Jugar":E.estado==="pendiente"?"Ver estado del pago":"Suscribirme",E.acceso?"jugar":"pago"):`<button class="btn" id="reintentar">Reintentar</button>`)+`<button class="link" data-go="ayuda">Cómo se juega</button>`;
     if($("retobtn"))$("retobtn").onclick=()=>jugar(false,"reto");
@@ -228,7 +241,7 @@ function ir(v,refresco){
     <h2>Suscripción</h2><p>Para jugar y competir necesitas una suscripción activa, confirmada por el administrador.</p>
     <h2>Reto diario</h2><p>Una palabra de más de 8 letras cada día. Tienes 4 intentos y vale 200 puntos.</p>
     <h2>Invita amigos</h2><p>Comparte tu enlace. Los puntos llegan cuando tu referido compra una suscripción.</p>
-    <div class="card">${fila("Su primera compra","+200 para ti")}${fila("Luego, plan 1","+20 para ti")}${fila("Luego, plan 2","+40 para ti")}${fila("Luego, plan 3","+80 para ti")}${fila("Tu referido","+50 al comprar")}</div>
+    <div class="card">${fila("Su primera compra","+"+(E?.refPrimera??100)+" para ti")}${fila("Luego, plan 1","+20 para ti")}${fila("Luego, plan 2","+40 para ti")}${fila("Luego, plan 3","+80 para ti")}${fila("Tu referido","+50 al comprar")}</div>
     <h2>Ranking semanal</h2><p>Cierra cada domingo a las 8:00 pm, hora de Cuba. El nuevo ranking empieza con estas bonificaciones:</p>
     <div class="card">${fila("1.º lugar","+300 puntos")}${fila("2.º lugar","+200 puntos")}${fila("3.º lugar","+100 puntos")}${fila("4.º al 10.º","+50 puntos")}</div>`;
     f.innerHTML=btn("Volver al inicio","inicio");
@@ -238,12 +251,12 @@ function ir(v,refresco){
     f.innerHTML=btn("Volver al inicio","inicio");
   }else if(v==="invitar"){
     const r=E?.referidos,link=E?.enlace&&UID?E.enlace+"?startapp="+UID:"";
-    m.innerHTML=`<p class="eyebrow">REFERIDOS</p><h1>Invita amigos</h1><p>Ganas 200 puntos cuando tu referido compra su primera suscripción, y 20, 40 u 80 en cada renovación según el plan. Tu referido recibe 50.</p>
+    m.innerHTML=`<p class="eyebrow">REFERIDOS</p><h1>Invita amigos</h1><p>Ganas ${E?.refPrimera??100} puntos cuando tu referido compra su primera suscripción, y 20, 40 u 80 en cada renovación según el plan. Tu referido recibe 50.</p>
     ${!E?`<p style="margin-top:18px">${tg?esc(fallo||"Cargando…"):"Abre el juego desde Telegram."}</p>`:link?`<div class="card"><p style="padding:12px 0;overflow-wrap:anywhere;user-select:all">${esc(link)}</p></div>`:`<p style="margin-top:18px"><b>El enlace de invitación aún no está configurado.</b></p>`}
     ${r?`<div class="card">${fila("Invitados",r.invitados)}${fila("Se suscribieron",r.suscritos)}${fila("Puntos ganados",r.ganado)}${r.bonoPendiente?fila("Tu bono al suscribirte","+"+r.bonoPendiente):""}</div>`:""}<div id="msg" role="status"></div>`;
     f.innerHTML=(link?`<button class="btn" id="compartir">Compartir enlace</button><button class="link" id="copiar">Copiar enlace</button>`:btn("Volver al inicio","inicio"));
     if(link){
-      $("compartir").onclick=()=>tg.openTelegramLink("https://t.me/share/url?url="+encodeURIComponent(link)+"&text="+encodeURIComponent("Juega conmigo a La Palabra del Día"));
+      $("compartir").onclick=()=>tg.openTelegramLink("https://t.me/share/url?url="+encodeURIComponent(link)+"&text="+encodeURIComponent("Juega conmigo a ASERE ADIVINA!"));
       $("copiar").onclick=async()=>{try{await navigator.clipboard.writeText(link);aviso("Enlace copiado.")}catch(e){aviso("Mantén pulsado el enlace para copiarlo.")}};
     }
   }else if(v==="ranking"){
@@ -388,6 +401,7 @@ function pintarPago(){
   if(!planes.length)c.innerHTML="<p>No hay suscripciones disponibles en este momento.</p>";
   else if(estado==="pendiente")c.innerHTML=`<p><b>⏳ Pago en revisión.</b> El administrador debe confirmarlo.</p><div class="card">${fila("ID enviado",esc(txid))}</div><button class="btn" id="comprobar" style="margin-top:14px">Comprobar estado</button><h2>¿Te equivocaste?</h2>${formulario("Corregir envío")}`;
   else c.innerHTML=`${estado==="rechazado"?`<p><b>❌ No se pudo confirmar el pago</b> con el ID ${esc(txid)}.</p>`:estado==="vencido"?"<p><b>Tu suscripción venció.</b> Renuévala para seguir jugando.</p>":""}<p>Elige tu suscripción, transfiere a la tarjeta, confirma al número y escribe el ID de la transferencia.</p>${formulario("Enviar para revisión")}`;
+  c.insertAdjacentHTML("beforeend",`<button type="button" class="link contacto" data-contacto>¿Dudas? Escribe al administrador</button>`);
   c.querySelectorAll('[name="plan"]').forEach(x=>x.onchange=()=>planElegido=Number(x.value));
   c.querySelectorAll("[data-copiar]").forEach(x=>x.onclick=async()=>{
     try{await navigator.clipboard.writeText(pago[x.dataset.copiar].replace(/ /g,""));x.textContent="Copiado"}catch(e){aviso("Mantén pulsado el número para copiarlo.")}
@@ -417,8 +431,16 @@ function panel(){
   <h2>Datos de pago y enlace</h2><form id="cfg" class="campos">
     <label>Número de tarjeta<input id="ctarjeta" inputmode="numeric" required></label>
     <label>Teléfono de confirmación<input id="ctel" inputmode="tel" required></label>
+    <label>Tu usuario de Telegram (contacto)<input id="ccontacto" autocapitalize="off" placeholder="@usuario"></label>
     <label>Enlace de la mini app (para referidos)<input id="cenlace" inputmode="url" placeholder="https://t.me/TuBot"></label>
     <button class="btn" disabled>Guardar datos</button></form>
+  <h2>Enviar mensaje</h2><form id="fmsg" class="campos">
+    <label>Destinatarios<select id="destino"><option value="todos">Todos los jugadores</option><option value="activos">Con suscripción activa</option><option value="inactivos">Sin suscripción activa</option></select></label>
+    <label>Mensaje<textarea id="texto" rows="5" maxlength="2000" required placeholder="Escribe la novedad o promoción"></textarea></label>
+    <button class="btn" disabled>Enviar por el bot</button></form>
+  <h2>Puntos por referido</h2><form id="fref" class="campos">
+    <label>Puntos por la primera compra del referido<input id="refpts" type="number" min="0" max="100000" step="1" required></label>
+    <button class="btn" disabled>Guardar puntos</button></form>
   <h2>Jugadores</h2><input id="buscar" type="search" placeholder="Buscar por nombre o usuario" aria-label="Buscar jugador" autocomplete="off">
   <div id="jugadores" class="card">Cargando…</div>
   <h2>Zona de peligro</h2><p>Pone a cero los puntos de la semana de todos los jugadores. No se puede deshacer.</p>
@@ -429,21 +451,33 @@ function panel(){
     alerta("Última confirmación","Esta acción <b>no se puede deshacer</b>. Escribe REINICIAR para confirmar.","Borrar todos los puntos",async()=>{
       if(await admin("reiniciar",{confirmar:"REINICIAR"}))aviso("Puntos eliminados.");
     },"REINICIAR"));
-  $("cfg").onsubmit=async e=>{e.preventDefault();aviso("Guardando…");if(await admin("config",{tarjeta:$("ctarjeta").value,telefono:$("ctel").value,enlace:$("cenlace").value}))aviso("Datos guardados.")};
+  $("cfg").onsubmit=async e=>{e.preventDefault();aviso("Guardando…");if(await admin("config",{tarjeta:$("ctarjeta").value,telefono:$("ctel").value,enlace:$("cenlace").value,contacto:$("ccontacto").value}))aviso("Datos guardados.")};
   $("fplanes").onsubmit=async e=>{e.preventDefault();aviso("Guardando…");
     if(await admin("planes",{planes:[0,1,2].map(i=>({nombre:$("pn"+i).value,dias:Number($("pd"+i).value),precio:$("pp"+i).value,visible:$("pv"+i).checked}))}))aviso("Suscripciones guardadas.")};
+  $("fref").onsubmit=async e=>{e.preventDefault();aviso("Guardando…");if(await admin("referidos",{puntos:$("refpts").value===""?"":Number($("refpts").value)}))aviso("Puntos por referido guardados.")};
+  $("fmsg").onsubmit=e=>{
+    e.preventDefault();
+    const destino=$("destino").value,t=$("texto").value.trim();if(!t)return;
+    alerta("¿Enviar mensaje?","Destinatarios: <b>"+esc($("destino").selectedOptions[0].text)+"</b>.<br>"+esc(t).replace(/\n/g,"<br>"),"Enviar",async()=>{
+      const boton=$("fmsg").querySelector(".btn");boton.disabled=true;aviso("Enviando…");
+      if(await admin("mensaje",{destino,texto:t})){$("texto").value="";aviso(encolados?"Mensaje en camino a "+encolados+(encolados===1?" jugador.":" jugadores."):"No hay jugadores en ese grupo.")}
+      else boton.disabled=false;
+    });
+  };
   admin("resumen");
 }
 async function admin(accion,datos){
   try{
     const d=await api("admin/"+accion,datos);
     if(vista!=="admin")return false;
-    if(E)E.enlace=d.enlace;
+    if(E){E.enlace=d.enlace;E.refPrimera=d.refPrimera}
+    if(!cargado||accion==="referidos")$("refpts").value=d.refPrimera;
+    encolados=d.encolados;
     entregado=d.entregado;jugadores=d.lista;
     $("aj").textContent=d.jugadores;$("ap").textContent=d.puntos;
     pintarPendientes(d.pendientes);pintarJugadores();
     // No pisar lo que se esté escribiendo
-    if(!cargado||accion==="config"){$("ctarjeta").value=d.pago.tarjeta;$("ctel").value=d.pago.telefono;$("cenlace").value=d.enlace}
+    if(!cargado||accion==="config"){$("ctarjeta").value=d.pago.tarjeta;$("ctel").value=d.pago.telefono;$("cenlace").value=d.enlace;$("ccontacto").value=d.contacto||(d.contactoUsado?"@"+d.contactoUsado:"")}
     if(!cargado||accion==="planes")d.planes.forEach((p,i)=>{$("pn"+i).value=p.nombre;$("pd"+i).value=p.dias;$("pp"+i).value=parseFloat(p.precio)||"";$("pv"+i).checked=p.visible});
     cargado=true;document.querySelectorAll("form .btn").forEach(x=>x.disabled=false);
     return true;
@@ -502,6 +536,7 @@ function doble(j,titulo,cuerpo,boton,accion,listo){
 
 /* ---------- arranque ---------- */
 document.addEventListener("click",e=>{
+  if(e.target.closest("[data-contacto]")){$("menu").hidden=true;return tg?contactar():alertaSimple("Abre el juego desde Telegram.")}
   const g=e.target.closest("[data-go]"),k=e.target.closest("[data-k]"),p=e.target.closest("[data-pestana]");
   if(p){pestana=p.dataset.pestana;ir("ranking")}
   else if(g)ir(g.dataset.go);else if(k)tecla(k.dataset.k);else if(e.target.id==="menu")$("menu").hidden=true;
@@ -517,6 +552,7 @@ if(tg){
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&vista!=="admin"&&vista!=="jugar")cargar()});
 $("madmin").hidden=!esAdmin;
+$("mcontacto").hidden=esAdmin;
 if(esAdmin)document.querySelectorAll('#menu [data-go="stats"],#menu [data-go="invitar"]').forEach(x=>x.hidden=true);
 ir("inicio");
 cargar();
