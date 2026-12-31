@@ -83,6 +83,11 @@ form.campos .btn{background:var(--grad);border-radius:18px}
 .acciones{display:flex;gap:10px;margin-top:10px}
 .acciones button{flex:1;padding:10px;font-size:15px}
 .acciones .si{background:#2f9e5b}
+.rank .row.yo{background:#8b5cf640;border:2px solid var(--lila);border-radius:12px;padding-inline:10px;margin-block:4px}
+.rank .row.yo span{color:#fff;font-weight:700}
+.separa{padding:12px 0 2px;color:var(--muted);font-size:13px;text-align:center;border-top:1px dashed var(--line)}
+.jug .arriba{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.jug .acciones button{font-size:13px}
 .btn:disabled{opacity:.45;cursor:default}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;700&display=swap">
@@ -171,7 +176,7 @@ function ir(v){
     const col=["#5b46c9","#5b46c9","#e58a12","#5b46c9","#14b8c4"];
     m.innerHTML=`<p class="eyebrow">DISPONIBLE HOY</p><h1>La Palabra del Día</h1><p>Diez palabras nuevas cada día.</p>
     <div class="art" aria-hidden="true">${col.map((c,i)=>`<i style="--c:${c};left:${i*20-1}%;top:${18+i*27}px"></i>`).join("")}</div>
-    <div class="card">${fila("Hoy",hechas()+" de "+POR_DIA+" palabras")}${fila("Tus puntos de hoy",puntos())}${fila("Ranking","Top 50")}</div>`;
+    <div class="card">${fila("Hoy",hechas()+" de "+POR_DIA+" palabras")}${fila("Tus puntos de hoy",puntos())}${fila("Ranking","Top 20")}</div>`;
     f.innerHTML=btn(!acceso?"Pagar para jugar":completo?"Ver resumen":hechas()||juego.partidas[idx].length?"Continuar":"Jugar",completo?"fin":terminado()?"siguiente":"jugar")+`<button class="link" data-go="ayuda">Cómo se juega</button>`;
   }else if(v==="ayuda"){
     m.innerHTML=`<p class="eyebrow">ANTES DE JUGAR</p><h1>Lee las pistas</h1>
@@ -213,7 +218,7 @@ function ir(v){
     f.innerHTML=`<div id="msg" role="status"></div>`+btn("Volver al inicio","inicio");
     $("reiniciar").onclick=paso1;$("buscar").oninput=pintarJugadores;$("cfg").onsubmit=guardarPago;cfgCargada=false;resumen("admin/resumen");
   }else if(v==="ranking"){
-    m.innerHTML=`<p class="eyebrow">PUNTOS GANADOS</p><h1>Top 50</h1><div style="display:flex;gap:8px">${[["hoy","Hoy"],["total","Total"]].map(([k,t])=>`<button class="k" style="height:42px;text-transform:none;${periodo===k?"background:#8b5cf6":""}" data-periodo="${k}">${t}</button>`).join("")}</div><div id="lista" class="rank card">Cargando…</div>`;
+    m.innerHTML=`<p class="eyebrow">PUNTOS GANADOS</p><h1>Top 20</h1><div style="display:flex;gap:8px">${[["hoy","Hoy"],["total","Total"]].map(([k,t])=>`<button class="k" style="height:42px;text-transform:none;${periodo===k?"background:#8b5cf6":""}" data-periodo="${k}">${t}</button>`).join("")}</div><div id="lista" class="rank card">Cargando…</div>`;
     f.innerHTML=btn(completo?"Ver resumen":terminado()?"Siguiente palabra":"Jugar",completo?"fin":terminado()?"siguiente":"jugar");
     ranking();
   }
@@ -285,12 +290,18 @@ async function ranking(){
   try{
     const d=await enviar();
     if(vista!=="ranking"||pedido!==periodo)return;
-    if(!d[pedido].length)return aviso("Todavía no hay puntos. Completa una palabra para aparecer.");
-    $("lista").replaceChildren(...d[pedido].map((x,i)=>{
-      const r=document.createElement("div");r.className="row";
-      [["b",i+1],["span",x.nombre+(x.yo?" (tú)":"")],["span",x.puntos+" pts"]].forEach(([n,v])=>{const e=document.createElement(n);e.textContent=v;r.append(e)});
+    const filaRank=x=>{
+      const r=nodo("div",x.yo?"row yo":"row");
+      r.append(nodo("b","",x.pos||"—"),nodo("span","",x.nombre+(x.yo?" (tú)":"")),nodo("span","",x.puntos+" pts"));
       return r;
-    }));
+    };
+    const filas=d[pedido].map(filaRank),mio=d.mio[pedido];
+    if(!filas.length)filas.push(nodo("p","vacio","Todavía no hay puntos. Completa una palabra para aparecer."));
+    // Fuera de los 20 primeros: mi puesto aparece debajo
+    if(!d[pedido].some(x=>x.yo)){
+      filas.push(nodo("p","separa",mio.pos?"Tu puesto":"Aún no tienes puesto"),filaRank(mio));
+    }
+    $("lista").replaceChildren(...filas);
   }catch(e){if(vista==="ranking")aviso("No se pudo cargar el ranking. Revisa tu conexión y vuelve a abrirlo.")}
 }
 let jugadores=[];
@@ -307,9 +318,26 @@ function pintarJugadores(){
     quien.append(nodo("b","",j.nombre||"Jugador"),nodo("small","",j.usuario?"@"+j.usuario:"sin nombre de usuario"));
     const borrar=nodo("button","borrar","Eliminar");
     borrar.setAttribute("aria-label","Eliminar puntos de "+(j.nombre||"Jugador"));
-    borrar.disabled=!j.puntos;borrar.onclick=()=>eliminar(j);
-    r.append(quien,nodo("span","",j.puntos+" pts"),borrar);return r;
+    borrar.textContent="Eliminar puntos";borrar.disabled=!j.puntos;borrar.onclick=()=>eliminar(j);
+    const pago=nodo("button","borrar","Eliminar pago");
+    pago.setAttribute("aria-label","Eliminar pago de "+(j.nombre||"Jugador"));
+    pago.disabled=!j.pagoEstado;pago.onclick=()=>eliminarPago(j);
+    quien.append(nodo("small","",{aprobado:"✅ Pago aceptado",pendiente:"⏳ Pago por confirmar",rechazado:"❌ Pago rechazado"}[j.pagoEstado]||"Sin pago"));
+    const arriba=nodo("div","arriba"),acciones=nodo("div","acciones");
+    arriba.append(quien,nodo("span","",j.puntos+" pts"));acciones.append(borrar,pago);
+    r.className="jug pend";r.append(arriba,acciones);return r;
   }));
+}
+function eliminarPago(j){
+  const quien="<b>"+esc(j.nombre||"Jugador")+"</b>"+(j.usuario?" (@"+esc(j.usuario)+")":"");
+  alerta("¿Eliminar el pago?","Vas a eliminar el pago de "+quien+". No podrá jugar hasta pagar de nuevo.","Continuar",()=>
+    alerta("Última confirmación","El registro del pago de "+quien+" se borrará y <b>no se puede recuperar</b>.","Sí, eliminar su pago",async()=>{
+      $("msg").textContent="Eliminando…";
+      if(await resumen("admin/borrarpago",{uid:j.uid,confirmar:"ELIMINAR"})){
+        if(vista==="admin")$("msg").textContent="Pago eliminado.";
+        verificar();
+      }
+    }));
 }
 function eliminar(j){
   const quien="<b>"+esc(j.nombre||"Jugador")+"</b>"+(j.usuario?" (@"+esc(j.usuario)+")":"");
@@ -322,7 +350,7 @@ function eliminar(j){
       }
     }));
 }
-let cfgCargada=false;
+let cfgCargada=false,entregado=null;
 function aplicar(d){
   acceso=esAdmin||!!d.acceso;guardar("pd-acceso-"+UID,acceso);
   if(d.pago)pagoInfo=d;
@@ -355,7 +383,8 @@ function pintarPago(){
     try{await navigator.clipboard.writeText(v);x.textContent="Copiado"}catch(e){$("msg").textContent="Mantén pulsado el número para copiarlo."}
   });
   $("fp").onsubmit=async e=>{
-    e.preventDefault();const t=$("txid").value.trim();$("enviarpago").disabled=true;$("msg").textContent="Enviando…";
+    e.preventDefault();const t=$("txid").value.trim();
+    try{if(tg.isVersionAtLeast&&tg.isVersionAtLeast("6.9")&&!tg.initDataUnsafe.user.allows_write_to_pm)tg.requestWriteAccess()}catch(x){}$("enviarpago").disabled=true;$("msg").textContent="Enviando…";
     try{aplicar(await api("pagar",{txid:t}));if(vista!=="pago")return;if(acceso)return ir("inicio");$("msg").textContent="";pintarPago()}
     catch(x){if(vista!=="pago")return;$("msg").textContent=x.msg||"No se pudo enviar. Revisa tu conexión.";$("enviarpago").disabled=false}
   };
@@ -369,7 +398,7 @@ function pintarPendientes(l){
     for(const [texto,clase,estado] of [["Confirmar","si","aprobado"],["Rechazar","borrar","rechazado"]]){
       const x=nodo("button",clase,texto);
       x.onclick=()=>alerta(texto+" pago",(estado==="aprobado"?"Comprueba que recibiste el dinero. Se habilitará el juego para ":"No se habilitará el juego para ")+"<b>"+esc(p.nombre||"Jugador")+"</b>.<br>ID: <b>"+esc(p.txid)+"</b>",texto,async()=>{
-        if(await resumen("admin/pago",{uid:p.uid,txid:p.txid,estado})&&vista==="admin")$("msg").textContent=estado==="aprobado"?"Pago confirmado.":"Pago rechazado.";
+        if(await resumen("admin/pago",{uid:p.uid,txid:p.txid,estado})&&vista==="admin")$("msg").textContent=(estado==="aprobado"?"Pago confirmado.":"Pago rechazado.")+(entregado===false?" No se le pudo enviar el mensaje: no ha iniciado el bot.":"");
       });
       botones.append(x);
     }
@@ -384,7 +413,7 @@ async function guardarPago(e){
 async function resumen(ruta,datos){
   try{
     const d=await api(ruta,datos);
-    if(vista==="admin"){$("aj").textContent=d.jugadores;$("ap").textContent=d.puntos;jugadores=d.lista;pintarJugadores();pintarPendientes(d.pendientes);
+    if(vista==="admin"){$("aj").textContent=d.jugadores;$("ap").textContent=d.puntos;entregado=d.entregado;jugadores=d.lista;pintarJugadores();pintarPendientes(d.pendientes);
       // No pisar lo que se esté escribiendo
       if(!cfgCargada||ruta==="admin/config"){$("ctarjeta").value=d.pago.tarjeta;$("ctel").value=d.pago.telefono;$("cmonto").value=d.pago.monto;cfgCargada=true;$("cguardar").disabled=false}}
     return true;
