@@ -98,6 +98,10 @@ fieldset label{margin-top:10px}
 .campos .check{display:flex;align-items:center;gap:10px}
 .campos .check input{width:20px;height:20px;margin:0;accent-color:#8b5cf6}
 .rank .row span:last-child{flex:none;text-align:right}
+.reto{display:flex;align-items:center;gap:12px;width:100%;margin-top:16px;padding:14px 16px;border:2px solid #e58a12;border-radius:18px;background:#e58a1222;color:var(--fg);text-align:left;cursor:pointer}
+.reto span{flex:1;min-width:0}.reto small{display:block;color:var(--muted);font-size:13px}.reto em{font-style:normal;font-weight:700;color:#ffc36b}
+#grid.largo,#grid.largo .fila{gap:3px}
+#grid.largo .t{font-size:1.05rem;border-radius:6px;min-width:0}
 .btn:disabled{opacity:.45;cursor:default}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;700&display=swap">
@@ -116,7 +120,7 @@ fieldset label{margin-top:10px}
 </div>
 <div id="alerta" hidden></div>
 <div id="menu" hidden><nav>
-<button data-go="inicio">Inicio</button><button data-go="ayuda">Cómo se juega</button><button data-go="ranking">Ranking</button><button data-go="stats">Mis estadísticas</button><button data-go="admin" id="madmin" hidden>Administración</button>
+<button data-go="inicio">Inicio</button><button data-go="ayuda">Cómo se juega</button><button data-go="ranking">Ranking</button><button data-go="invitar">Invitar amigos</button><button data-go="stats">Mis estadísticas</button><button data-go="admin" id="madmin" hidden>Administración</button>
 </nav></div>
 <script>
 const API="https://ranking.adriancabralesbalsa.workers.dev";
@@ -125,7 +129,7 @@ const tg=window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData?Telegram.Web
 const UID=tg&&tg.initDataUnsafe.user?String(tg.initDataUnsafe.user.id):"";
 const esAdmin=UID===ADMIN;
 let E=null,fallo="",vista="inicio",actual="",ocupado=false,pestana="vivo",rank=null,recibido=0,planElegido=0;
-let jugadores=[],cargado=false,entregado=null;
+let modo="normal",jugadores=[],cargado=false,entregado=null;
 
 /* ---------- utilidades ---------- */
 const $=id=>document.getElementById(id);
@@ -160,14 +164,20 @@ function aplicar(d){
 async function cargar(){
   if(!tg)return;
   try{aplicar(await api("estado"));fallo=""}catch(e){fallo=texto(e)}
-  if(["inicio","pago","stats"].includes(vista))ir(vista,true);
+  if(["inicio","pago","stats","invitar"].includes(vista))ir(vista,true);
 }
 const restante=()=>E.quedan-(Date.now()-recibido);
+
+function tarjetaReto(){
+  const r=retoHoy(),estado=!r?"Jugar":!r.terminada?"Continuar":r.gano?"✅ Ganado":"Ver resultado";
+  return `<button class="reto" id="retobtn"><span><b>🔥 Reto diario</b><small>Más de 8 letras · 200 puntos · 4 intentos</small></span><em>${estado}</em></button>`;
+}
 
 /* ---------- vistas ---------- */
 function ir(v,refresco){
   $("menu").hidden=v!=="menu";if(v==="menu")return;
   if(v==="jugar")return jugar();
+  if(v==="reto")return jugar(false,"reto");
   vista=v;const m=$("main"),f=$("foot");if(!refresco)m.scrollTop=0;
   if(v==="inicio"){
     const col=["#5b46c9","#5b46c9","#e58a12","#5b46c9","#14b8c4"];
@@ -176,8 +186,9 @@ function ir(v,refresco){
     else if(E)datos=`<div class="card">${fila("Puntos de la semana",E.puntos)}${fila("El ranking cierra en",`<span data-cuenta>${falta(restante())}</span>`)}${fila("Suscripción",esAdmin?"Administrador":E.acceso?"Hasta "+esc(fecha(E.vence)):E.estado==="pendiente"?"En revisión":E.estado==="vencido"?"Vencida":"Sin activar")}</div>`;
     else datos=`<p style="margin-top:18px">${fallo?esc(fallo):"Cargando…"}</p>`;
     m.innerHTML=`<p class="eyebrow">JUEGA SIN LÍMITE</p><h1>La Palabra del Día</h1><p>Adivina todas las palabras que quieras.</p>
-    <div class="art" aria-hidden="true">${col.map((c,i)=>`<i style="--c:${c};left:${i*20-1}%;top:${18+i*27}px"></i>`).join("")}</div>${datos}`;
+    ${tg&&E?.acceso?tarjetaReto():""}<div class="art" aria-hidden="true">${col.map((c,i)=>`<i style="--c:${c};left:${i*20-1}%;top:${18+i*27}px"></i>`).join("")}</div>${datos}`;
     f.innerHTML=(!tg?"":E?btn(E.acceso?"Jugar":E.estado==="pendiente"?"Ver estado del pago":"Suscribirme",E.acceso?"jugar":"pago"):`<button class="btn" id="reintentar">Reintentar</button>`)+`<button class="link" data-go="ayuda">Cómo se juega</button>`;
+    if($("retobtn"))$("retobtn").onclick=()=>jugar(false,"reto");
     if($("reintentar"))$("reintentar").onclick=()=>{fallo="";ir("inicio");cargar()};
   }else if(v==="ayuda"){
     m.innerHTML=`<p class="eyebrow">ANTES DE JUGAR</p><h1>Lee las pistas</h1>
@@ -185,6 +196,9 @@ function ir(v,refresco){
     <h2>Los colores</h2><p>Verde: exacta. Amarillo: otra posición. Rojo claro: no está en la palabra.</p>
     <h2>Puntos</h2><p>Solo sumas si completas la palabra. No se te repite ninguna hasta agotar el diccionario.</p>
     <h2>Suscripción</h2><p>Para jugar y competir necesitas una suscripción activa, confirmada por el administrador.</p>
+    <h2>Reto diario</h2><p>Una palabra de más de 8 letras cada día. Tienes 4 intentos y vale 200 puntos.</p>
+    <h2>Invita amigos</h2><p>Comparte tu enlace. Los puntos llegan cuando tu referido compra una suscripción.</p>
+    <div class="card">${fila("Su primera compra","+200 para ti")}${fila("Luego, plan 1","+20 para ti")}${fila("Luego, plan 2","+40 para ti")}${fila("Luego, plan 3","+80 para ti")}${fila("Tu referido","+50 al comprar")}</div>
     <h2>Ranking semanal</h2><p>Cierra cada domingo a las 8:00 pm, hora de Cuba. El nuevo ranking empieza con estas bonificaciones:</p>
     <div class="card">${fila("1.º lugar","+300 puntos")}${fila("2.º lugar","+200 puntos")}${fila("3.º lugar","+100 puntos")}${fila("4.º al 10.º","+50 puntos")}</div>`;
     f.innerHTML=btn("Volver al inicio","inicio");
@@ -192,6 +206,16 @@ function ir(v,refresco){
     const s=E?.marcas||{jugadas:0,ganadas:0,racha:0,mejor:0};
     m.innerHTML=`<p class="eyebrow">ESTADÍSTICAS</p><h1>Tu historial</h1><div class="card">${fila("Puntos de la semana",E?.puntos||0)}${fila("Palabras jugadas",s.jugadas)}${fila("Palabras ganadas",s.ganadas)}${fila("Aciertos",(s.jugadas?Math.round(s.ganadas*100/s.jugadas):0)+"%")}${fila("Racha actual",s.racha)}${fila("Mejor racha",s.mejor)}</div>`;
     f.innerHTML=btn("Volver al inicio","inicio");
+  }else if(v==="invitar"){
+    const r=E?.referidos,link=E?.enlace&&UID?E.enlace+"?startapp="+UID:"";
+    m.innerHTML=`<p class="eyebrow">REFERIDOS</p><h1>Invita amigos</h1><p>Ganas 200 puntos cuando tu referido compra su primera suscripción, y 20, 40 u 80 en cada renovación según el plan. Tu referido recibe 50.</p>
+    ${!E?`<p style="margin-top:18px">${tg?esc(fallo||"Cargando…"):"Abre el juego desde Telegram."}</p>`:link?`<div class="card"><p style="padding:12px 0;overflow-wrap:anywhere;user-select:all">${esc(link)}</p></div>`:`<p style="margin-top:18px"><b>El enlace de invitación aún no está configurado.</b></p>`}
+    ${r?`<div class="card">${fila("Invitados",r.invitados)}${fila("Se suscribieron",r.suscritos)}${fila("Puntos ganados",r.ganado)}${r.bonoPendiente?fila("Tu bono al suscribirte","+"+r.bonoPendiente):""}</div>`:""}<div id="msg" role="status"></div>`;
+    f.innerHTML=(link?`<button class="btn" id="compartir">Compartir enlace</button><button class="link" id="copiar">Copiar enlace</button>`:btn("Volver al inicio","inicio"));
+    if(link){
+      $("compartir").onclick=()=>tg.openTelegramLink("https://t.me/share/url?url="+encodeURIComponent(link)+"&text="+encodeURIComponent("Juega conmigo a La Palabra del Día"));
+      $("copiar").onclick=async()=>{try{await navigator.clipboard.writeText(link);aviso("Enlace copiado.")}catch(e){aviso("Mantén pulsado el enlace para copiarlo.")}};
+    }
   }else if(v==="ranking"){
     m.innerHTML=`<p class="eyebrow">RANKING SEMANAL</p><h1>Top 20</h1><p>${rank?"":" "}Cierra en <b data-cuenta></b></p>
     <div style="display:flex;gap:8px;margin-top:12px">${[["vivo","En vivo"],["ganadores","Últimos ganadores"]].map(([k,t])=>`<button class="k" style="height:42px;text-transform:none;${pestana===k?"background:#8b5cf6":""}" data-pestana="${k}">${t}</button>`).join("")}</div><div id="lista" class="rank card">Cargando…</div>`;
@@ -210,38 +234,44 @@ function ir(v,refresco){
   }
 }
 
+const actualJuego=()=>modo==="reto"?E?.reto:E?.partida;
+const hoyCuba=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Havana",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const retoHoy=()=>E?.reto&&E.reto.dia===hoyCuba()?E.reto:null;
+
 /* ---------- juego ---------- */
-async function jugar(siguiente){
+async function jugar(siguiente,tipo="normal"){
   if(!E?.acceso)return ir("pago");
-  vista="jugar";actual="";
-  const g=E.partida;
+  vista="jugar";actual="";modo=tipo;
+  const g=modo==="reto"?retoHoy():E.partida;
+  $("main").innerHTML="";
   if(g&&!siguiente){dibujar();return}
   $("main").innerHTML=`<p>Buscando una palabra…</p><div id="msg" role="status"></div>`;$("foot").innerHTML="";
-  await pedir("palabra",{});
+  await pedir(modo==="reto"?"reto":"palabra",{});
 }
 async function pedir(ruta,datos){
   if(ocupado)return;
   ocupado=true;
   try{
     const d=await api(ruta,datos);
-    const antes=E.partida;aplicar(d);
+    const antes=actualJuego();aplicar(d);
+    const ahora=actualJuego();
     // Solo vacía lo escrito si el intento quedó registrado
-    if(!antes||antes.num!==d.partida.num||antes.intentos.length!==d.partida.intentos.length)actual="";
+    if(!antes||antes.num!==ahora.num||antes.dia!==ahora.dia||antes.intentos.length!==ahora.intentos.length)actual="";
     if(vista==="jugar")dibujar();
   }catch(e){
     if(e.sinAcceso){E.acceso=false;E.estado="vencido";ocupado=false;await cargar();return ir("pago")}
     if(vista==="jugar"){
       aviso(texto(e));
-      if(ruta==="palabra")$("foot").innerHTML=btn("Reintentar","jugar");
+      if(ruta==="palabra"||ruta==="reto")$("foot").innerHTML=btn("Reintentar",ruta==="reto"?"reto":"jugar");
     }
   }finally{ocupado=false}
 }
 function dibujar(){
-  const g=E.partida,N=g.letras,MAX=g.max;
+  const g=actualJuego(),N=g.letras,MAX=g.max;
   if(!$("grid")){
     $("main").innerHTML=`<p class="eyebrow" style="text-align:center" id="titulo"></p><div id="grid"></div><div id="msg" role="status"></div><div id="kb"></div>`;
   }
-  $("titulo").textContent=`${N} LETRAS · ${g.puntos} PUNTOS · SEMANA: ${E.puntos}`;
+  $("titulo").textContent=`${modo==="reto"?"RETO DIARIO · ":""}${N} LETRAS · ${g.puntos} PUNTOS · SEMANA: ${E.puntos}`;
   const est={},peso={no:1,casi:2,ok:3};let h="";
   for(let i=0;i<MAX;i++){
     const t=g.intentos[i],w=t?t.palabra:i===g.intentos.length&&!g.terminada?actual:"",r=t?t.colores:[];
@@ -250,23 +280,28 @@ function dibujar(){
   }
   $("grid").style.width=`min(100%,${N*60}px,${Math.round(36*N/MAX*1.1)}vh)`;
   $("grid").innerHTML=h;
+  $("grid").classList.toggle("largo",N>8);
   if(g.terminada){
     $("kb").innerHTML="";
     aviso(g.gano?`¡Correcto! +${g.puntos} puntos`:"No la adivinaste esta vez.");
-    $("foot").innerHTML=`<button class="btn" id="sig">Siguiente palabra</button><button class="link" data-go="ranking">Ver ranking</button>`;
-    $("sig").onclick=()=>{$("main").innerHTML="";jugar(true)};
+    if(modo==="reto"){
+      $("foot").innerHTML=`<p style="margin-bottom:10px">Mañana habrá otro reto.</p>${btn("Seguir jugando","jugar")}<button class="link" data-go="ranking">Ver ranking</button>`;
+    }else{
+      $("foot").innerHTML=`<button class="btn" id="sig">Siguiente palabra</button><button class="link" data-go="ranking">Ver ranking</button>`;
+      $("sig").onclick=()=>jugar(true);
+    }
   }else{
     $("foot").innerHTML="";
     $("kb").innerHTML=["qwertyuiop","asdfghjklñ",">zxcvbnm<"].map(f=>`<div class="kb">${[...f].map(l=>l===">"?`<button class="k ancha" data-k="Enter">ENVIAR</button>`:l==="<"?`<button class="k ancha" data-k="Backspace" aria-label="Borrar">⌫</button>`:`<button class="k ${est[l]||""}" data-k="${l}">${l}</button>`).join("")}</div>`).join("");
   }
 }
 function tecla(k){
-  const g=E?.partida;
+  const g=actualJuego();
   if(vista!=="jugar"||!g||g.terminada||ocupado||!$("menu").hidden||!$("alerta").hidden||!$("grid"))return;
   if(k==="Enter"){
     if(actual.length<g.letras){aviso("Faltan letras");const f=$("grid").children[g.intentos.length];f.classList.remove("shake");void f.offsetWidth;f.classList.add("shake");return}
     aviso("Comprobando…");
-    return pedir("intento",{palabra:actual,num:g.num,hechos:g.intentos.length}).then(()=>{const m=$("msg");if(m&&m.textContent==="Comprobando…")m.textContent=""});
+    return pedir(modo==="reto"?"retointento":"intento",{palabra:actual,num:g.num,dia:g.dia,hechos:g.intentos.length}).then(()=>{const m=$("msg");if(m&&m.textContent==="Comprobando…")m.textContent=""});
   }
   if(k==="Backspace")actual=actual.slice(0,-1);
   else if(/^[a-zñ]$/i.test(k)&&actual.length<g.letras)actual+=k.toLowerCase();
@@ -346,10 +381,11 @@ function panel(){
     <label>Precio<input id="pp${i}" maxlength="30" placeholder="Ej.: 100 CUP"></label>
     <label class="check"><input id="pv${i}" type="checkbox"> Visible para los jugadores</label></fieldset>`).join("")}
     <button class="btn" disabled>Guardar suscripciones</button></form>
-  <h2>Datos de pago</h2><form id="cfg" class="campos">
+  <h2>Datos de pago y enlace</h2><form id="cfg" class="campos">
     <label>Número de tarjeta<input id="ctarjeta" inputmode="numeric" required></label>
     <label>Teléfono de confirmación<input id="ctel" inputmode="tel" required></label>
-    <button class="btn" disabled>Guardar datos de pago</button></form>
+    <label>Enlace de la mini app (para referidos)<input id="cenlace" inputmode="url" placeholder="https://t.me/TuBot"></label>
+    <button class="btn" disabled>Guardar datos</button></form>
   <h2>Jugadores</h2><input id="buscar" type="search" placeholder="Buscar por nombre o usuario" aria-label="Buscar jugador" autocomplete="off">
   <div id="jugadores" class="card">Cargando…</div>
   <h2>Zona de peligro</h2><p>Pone a cero los puntos de la semana de todos los jugadores. No se puede deshacer.</p>
@@ -360,7 +396,7 @@ function panel(){
     alerta("Última confirmación","Esta acción <b>no se puede deshacer</b>. Escribe REINICIAR para confirmar.","Borrar todos los puntos",async()=>{
       if(await admin("reiniciar",{confirmar:"REINICIAR"}))aviso("Puntos eliminados.");
     },"REINICIAR"));
-  $("cfg").onsubmit=async e=>{e.preventDefault();aviso("Guardando…");if(await admin("config",{tarjeta:$("ctarjeta").value,telefono:$("ctel").value}))aviso("Datos de pago guardados.")};
+  $("cfg").onsubmit=async e=>{e.preventDefault();aviso("Guardando…");if(await admin("config",{tarjeta:$("ctarjeta").value,telefono:$("ctel").value,enlace:$("cenlace").value}))aviso("Datos guardados.")};
   $("fplanes").onsubmit=async e=>{e.preventDefault();aviso("Guardando…");
     if(await admin("planes",{planes:[0,1,2].map(i=>({nombre:$("pn"+i).value,dias:Number($("pd"+i).value),precio:$("pp"+i).value,visible:$("pv"+i).checked}))}))aviso("Suscripciones guardadas.")};
   admin("resumen");
@@ -369,11 +405,12 @@ async function admin(accion,datos){
   try{
     const d=await api("admin/"+accion,datos);
     if(vista!=="admin")return false;
+    if(E)E.enlace=d.enlace;
     entregado=d.entregado;jugadores=d.lista;
     $("aj").textContent=d.jugadores;$("ap").textContent=d.puntos;
     pintarPendientes(d.pendientes);pintarJugadores();
     // No pisar lo que se esté escribiendo
-    if(!cargado||accion==="config"){$("ctarjeta").value=d.pago.tarjeta;$("ctel").value=d.pago.telefono}
+    if(!cargado||accion==="config"){$("ctarjeta").value=d.pago.tarjeta;$("ctel").value=d.pago.telefono;$("cenlace").value=d.enlace}
     if(!cargado||accion==="planes")d.planes.forEach((p,i)=>{$("pn"+i).value=p.nombre;$("pd"+i).value=p.dias;$("pp"+i).value=p.precio;$("pv"+i).checked=p.visible});
     cargado=true;document.querySelectorAll("form .btn").forEach(x=>x.disabled=false);
     return true;
