@@ -102,6 +102,8 @@ fieldset label{margin-top:10px}
 .reto span{flex:1;min-width:0}.reto small{display:block;color:var(--muted);font-size:13px}.reto em{font-style:normal;font-weight:700;color:#ffc36b}
 #grid.largo,#grid.largo .fila{gap:3px}
 #grid.largo .t{font-size:1.05rem;border-radius:6px;min-width:0}
+.cifra{padding:16px 20px;text-align:center}.cifra small{display:block;color:var(--muted)}.cifra strong{font-size:2rem;color:#5fd68c;overflow-wrap:anywhere}
+#menu [hidden]{display:none}
 .btn:disabled{opacity:.45;cursor:default}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;700&display=swap">
@@ -137,6 +139,7 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const nodo=(tag,clase,texto)=>{const e=document.createElement(tag);e.className=clase;if(texto!==undefined)e.textContent=texto;return e};
 const fila=(a,b)=>`<div class="row"><b>${a}</b><span>${b}</span></div>`;
 const btn=(t,go)=>`<button class="btn" data-go="${go}">${t}</button>`;
+const cup=n=>new Intl.NumberFormat("es",{maximumFractionDigits:2}).format(n)+" CUP";
 const fecha=t=>new Date(t).toLocaleString("es",{timeZone:"America/Havana",day:"numeric",month:"long",hour:"numeric",minute:"2-digit"});
 const limpio=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const aviso=t=>{const m=$("msg");if(m)m.textContent=t};
@@ -174,8 +177,35 @@ function tarjetaReto(){
 }
 
 /* ---------- vistas ---------- */
+function filasPremios(r){
+  return r.premios.map((p,i)=>fila(`${i+1}.º lugar (${r.partes[i]}%)`,cup(p))).join("")+
+    (r.grupo?fila(`4.º al 10.º (${r.grupo.porciento}%)`,cup(r.grupo.total))+fila("Cada uno (entre 7)",cup(r.grupo.cada)):"");
+}
+async function dashboard(){
+  const m=$("main");
+  try{
+    const d=await api("admin/dashboard");
+    if(vista!=="inicio")return;
+    m.innerHTML=`<p class="eyebrow">ADMINISTRADOR</p><h1>Dashboard</h1><p>La semana cierra en <b>${falta(d.quedan)}</b></p>
+    <div class="card cifra"><small>Recaudado esta semana</small><strong>${cup(d.recaudado)}</strong></div>
+    <div class="card">${fila("Tu ganancia (20%)",cup(d.ganancia))}${fila("Dinero restante (80%)",cup(d.resto))}</div>
+    <div class="card">${fila("Jugadores",d.jugadores)}${fila("Con suscripción activa",d.activos)}${fila("Pagos por confirmar",d.pendientes)}</div>
+    <h2>Premios</h2><p>Reparto para ${d.grupo?"más de 250":"250 o menos"} jugadores activos.</p><div class="card">${filasPremios(d)}</div>
+    <h2>Por pagar de la semana anterior</h2><div class="card" id="porpagar"></div>`;
+    const c=$("porpagar");
+    if(!d.ganadores.length)c.append(nodo("p","vacio","No hay premios anteriores."));
+    else c.append(nodo("p","vacio","Cierre del "+d.cierre),...d.ganadores.map(g=>{const r=nodo("div","row");r.append(nodo("b","",g.pos+".º "+g.nombre),nodo("span","",cup(g.premio)));return r}));
+  }catch(e){if(vista==="inicio")m.innerHTML=`<h1>Dashboard</h1><p>${esc(texto(e))}</p>`}
+}
+
 function ir(v,refresco){
   $("menu").hidden=v!=="menu";if(v==="menu")return;
+  if(esAdmin&&["jugar","reto","pago","stats","invitar"].includes(v))v="inicio";
+  if(esAdmin&&v==="inicio"){
+    vista=v;if(!refresco){$("main").innerHTML="<p>Cargando…</p>";$("main").scrollTop=0}
+    $("foot").innerHTML=btn("Pagos y jugadores","admin")+`<button class="link" data-go="inicio">Actualizar</button>`;
+    return dashboard();
+  }
   if(v==="jugar")return jugar();
   if(v==="reto")return jugar(false,"reto");
   vista=v;const m=$("main"),f=$("foot");if(!refresco)m.scrollTop=0;
@@ -218,7 +248,7 @@ function ir(v,refresco){
     }
   }else if(v==="ranking"){
     m.innerHTML=`<p class="eyebrow">RANKING SEMANAL</p><h1>Top 20</h1><p>${rank?"":" "}Cierra en <b data-cuenta></b></p>
-    <div style="display:flex;gap:8px;margin-top:12px">${[["vivo","En vivo"],["ganadores","Últimos ganadores"]].map(([k,t])=>`<button class="k" style="height:42px;text-transform:none;${pestana===k?"background:#8b5cf6":""}" data-pestana="${k}">${t}</button>`).join("")}</div><div id="lista" class="rank card">Cargando…</div>`;
+    <div style="display:flex;gap:8px;margin-top:12px">${[["vivo","En vivo"],["ganadores","Últimos ganadores"]].map(([k,t])=>`<button class="k" style="height:42px;text-transform:none;${pestana===k?"background:#8b5cf6":""}" data-pestana="${k}">${t}</button>`).join("")}</div><div id="premios"></div><div id="lista" class="rank card">Cargando…</div>`;
     f.innerHTML=btn("Volver al inicio","inicio");
     pintarRanking();actualizarRanking();
   }else if(v==="pago"){
@@ -316,15 +346,17 @@ async function actualizarRanking(){
 }
 function pintarRanking(){
   if(!rank||!$("lista"))return;
+  const d=rank.dinero;
+  $("premios").innerHTML=pestana==="vivo"?`<div class="card cifra"><small>Dinero en premios esta semana</small><strong>${cup(d.resto)}</strong></div><div class="card">${filasPremios(d)}</div>`:"";
   const filaRank=(x,extra)=>{const r=nodo("div",x.yo?"row yo":"row");r.append(nodo("b","",x.pos||"—"),nodo("span","",x.nombre+(x.yo?" (tú)":"")),nodo("span","",x.puntos+" pts"+(extra||"")));return r};
   let filas;
   if(pestana==="vivo"){
     filas=rank.top.map(x=>filaRank(x));
     if(!filas.length)filas=[nodo("p","vacio","Todavía no hay puntos esta semana.")];
-    if(!rank.top.some(x=>x.yo))filas.push(nodo("p","separa",rank.mio.pos?"Tu puesto":"Aún no tienes puesto"),filaRank(rank.mio));
+    if(!esAdmin&&!rank.top.some(x=>x.yo))filas.push(nodo("p","separa",rank.mio.pos?"Tu puesto":"Aún no tienes puesto"),filaRank(rank.mio));
   }else{
     const g=rank.ganadores;
-    filas=g&&g.lista.length?[nodo("p","vacio","Cierre del "+g.fecha),...g.lista.map(x=>filaRank(x," · +"+x.bono))]:[nodo("p","vacio","Los primeros resultados salen este domingo a las 8:00 pm.")];
+    filas=g&&g.lista.length?[nodo("p","vacio","Cierre del "+g.fecha),...g.lista.map(x=>filaRank(x," · +"+x.bono+(x.premio?" · "+cup(x.premio):"")))]:[nodo("p","vacio","Los primeros resultados salen este domingo a las 8:00 pm.")];
   }
   $("lista").replaceChildren(...filas);
 }
@@ -333,6 +365,7 @@ let tic=0;
 setInterval(()=>{
   if(document.hidden)return;
   tic++;
+  if(esAdmin&&vista==="inicio"&&tic%30===0)dashboard();
   let ms=null;
   if(vista==="ranking"&&rank)ms=rank.quedan-(Date.now()-rank.recibido);
   else if(E)ms=restante();
@@ -378,7 +411,7 @@ function panel(){
   <h2>Suscripciones</h2><form id="fplanes" class="campos">${[0,1,2].map(i=>`<fieldset><legend>Suscripción ${i+1}</legend>
     <label>Nombre<input id="pn${i}" maxlength="30" required></label>
     <label>Duración en días<input id="pd${i}" type="number" min="1" max="3650" required></label>
-    <label>Precio<input id="pp${i}" maxlength="30" placeholder="Ej.: 100 CUP"></label>
+    <label>Precio en CUP<input id="pp${i}" type="number" min="0" step="any" placeholder="Ej.: 100"></label>
     <label class="check"><input id="pv${i}" type="checkbox"> Visible para los jugadores</label></fieldset>`).join("")}
     <button class="btn" disabled>Guardar suscripciones</button></form>
   <h2>Datos de pago y enlace</h2><form id="cfg" class="campos">
@@ -411,7 +444,7 @@ async function admin(accion,datos){
     pintarPendientes(d.pendientes);pintarJugadores();
     // No pisar lo que se esté escribiendo
     if(!cargado||accion==="config"){$("ctarjeta").value=d.pago.tarjeta;$("ctel").value=d.pago.telefono;$("cenlace").value=d.enlace}
-    if(!cargado||accion==="planes")d.planes.forEach((p,i)=>{$("pn"+i).value=p.nombre;$("pd"+i).value=p.dias;$("pp"+i).value=p.precio;$("pv"+i).checked=p.visible});
+    if(!cargado||accion==="planes")d.planes.forEach((p,i)=>{$("pn"+i).value=p.nombre;$("pd"+i).value=p.dias;$("pp"+i).value=parseFloat(p.precio)||"";$("pv"+i).checked=p.visible});
     cargado=true;document.querySelectorAll("form .btn").forEach(x=>x.disabled=false);
     return true;
   }catch(e){
@@ -484,6 +517,7 @@ if(tg){
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&vista!=="admin"&&vista!=="jugar")cargar()});
 $("madmin").hidden=!esAdmin;
+if(esAdmin)document.querySelectorAll('#menu [data-go="stats"],#menu [data-go="invitar"]').forEach(x=>x.hidden=true);
 ir("inicio");
 cargar();
 </script>
