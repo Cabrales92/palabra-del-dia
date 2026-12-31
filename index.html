@@ -88,6 +88,16 @@ form.campos .btn{background:var(--grad);border-radius:18px}
 .separa{padding:12px 0 2px;color:var(--muted);font-size:13px;text-align:center;border-top:1px dashed var(--line)}
 .jug .arriba{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .jug .acciones button{font-size:13px}
+.planes{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.plan{display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:12px 14px;cursor:pointer}
+.plan input{width:20px;height:20px;flex:none;accent-color:#8b5cf6}
+.plan span{flex:1;min-width:0}.plan small{display:block;color:var(--muted)}.plan em{font-style:normal;font-weight:700;text-align:right}
+fieldset{border:1px solid var(--line);border-radius:16px;padding:4px 14px 14px;margin:0;min-width:0}
+fieldset legend{color:var(--lila);font-weight:700}
+fieldset label{margin-top:10px}
+.campos .check{display:flex;align-items:center;gap:10px}
+.campos .check input{width:20px;height:20px;margin:0;accent-color:#8b5cf6}
+.rank .row span:last-child{flex:none;text-align:right}
 .btn:disabled{opacity:.45;cursor:default}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;700&display=swap">
@@ -106,366 +116,339 @@ form.campos .btn{background:var(--grad);border-radius:18px}
 </div>
 <div id="alerta" hidden></div>
 <div id="menu" hidden><nav>
-<button data-go="inicio">Inicio</button><button data-go="ayuda">Cómo se juega</button><button data-go="ranking">Ranking</button><button data-go="fin">Mis estadísticas</button><button data-go="admin" id="madmin" hidden>Administración</button>
+<button data-go="inicio">Inicio</button><button data-go="ayuda">Cómo se juega</button><button data-go="ranking">Ranking</button><button data-go="stats">Mis estadísticas</button><button data-go="admin" id="madmin" hidden>Administración</button>
 </nav></div>
 <script>
 const API="https://ranking.adriancabralesbalsa.workers.dev";
-const PALABRAS=("campo playa nieve fuego tigre cebra perro gatos libro papel lapiz mesas silla cama radio reloj queso leche carne fruta mango melon limon pera uvas arroz huevo pollo pasta salsa dulce sabor cocina horno plato vaso copa " +
-"barco avion coche metro calle plaza parque museo hotel banco feria norte oeste monte valle selva costa arena piedra nube lluvia trueno rayo cielo luna astro noche tarde hora siglo verde negro blanco rojo azul gris rosa " +
-"amigo novia primo nieto padre madre hijos gente rey reina juez actor poeta mujer nino bebe rostro pecho brazo codo mano dedo pierna labio boca nariz oreja diente hueso sangre salud " +
-"baile canto ritmo piano flauta disco video juego pelota meta gol lucha salto carta dado cine teatro drama humor chiste risa llanto miedo calma sueño feliz fuerte lento corto largo ancho nuevo viejo joven " +
-"mundo tierra agua lago rio mar isla puente torre casa techo pared suelo patio jardin flor hoja rama arbol raiz trigo maiz cacao cafe azucar miel pan sopa torta helado jugo vino " +
-"clave codigo dato red nube chip cable boton robot motor rueda freno llave puerta saco bolsa caja globo vela lampara manta toalla jabon peine espejo collar anillo bota zapato gorra traje falda blusa").split(" ");
-const EXTRA="sol mar luz pan sal rey oso ojo pie uva ola ley paz voz mes dos tres seis diez gol bar tren flor pez red faro lago rana lobo gato pato vaca leon mono puma foca buho nube luna rosa casa mesa silla mapa isla rio tigre playa nieve fuego libro queso leche fruta mango camino bosque jardin planta puerta espejo camisa zapato pelota musica guitarra ciudad pueblo puente castillo iglesia escuela maestro alumno cuaderno pizarra ventana cocina nevera cuchara cuchillo tenedor botella naranja manzana platano tomate cebolla patata frijol galleta chocolate helado verano primavera otoño invierno semana domingo sabado viernes jueves martes lunes conejo caballo tortuga delfin ballena tiburon paloma gallina cochino jirafa elefante mariposa hormiga abeja grillo lagarto estrella planeta cometa cascada desierto volcan ciclon arcoiris palmera semilla tabaco guayaba papaya sombrero bandera regalo fiesta amistad familia abuelo hermano vecino doctor pintor cantor".split(" ");
-const MAS="aire aceite ajedrez anillo antena arena armario avena avion azul bahia balcon bambu banco barco barrio bello bicho bigote bosque brazo brisa bruja burbuja cabra cacao cactus cadena caja calor campana canal canoa carne carta cartel cebra cerdo cereza cesta chaqueta chico ciervo cifra cinta circo ciruela cisne clavel cobre coco codigo cofre colina collar corona cortina cuadro cuento cuerda cueva culebra dado dedo diente disco dibujo dragon duende enano equipo escoba espada espiga espuma faja falda farol fecha finca flecha foto fuente fuerza gafas gallo ganso gaviota gigante globo gorila gorra granja grifo gruta guante guerra gusano haba hada harina helecho herida hielo hierro higo hilo hoja hombre hongo horno hotel hueco huerto huevo humo isleta jabon jarra jaula jinete joya juego jugo juguete lago lancha lata laurel lazo leche lechuga lengua letra libra lienzo lima lince llama llave lluvia lobo loro lupa madera madre maleta mango manta mapache marco mariposa martillo mazo medalla melena menta mercado mesero metal miel mimbre mochila moneda monte morsa mosca motor mueble muelle muro museo nabo nariz nata nave nido niebla nieto nogal norte nota novela nudo nuez oasis oliva olla onda orilla oveja padre paisaje pala paja palma pandero papel pared parque pasto pato pavo payaso pecera pecho peine pelo pepino pera perla pez piano pico piedra pierna pila pincel pino pipa pirata pizza placa plato plaza pluma polvo pomelo portal pozo prado premio primo pulga pulpo puma punto queso quinto racimo radio raiz rama rana rastro raton rayo receta recreo regla reino reloj remo resorte rezo rifa rima risa rizo roble roca rodilla ropa rueda ruido ruta sabana sabor saco sala salsa salto sandalia sapo sarten seda selva sello senda señal sierra siglo silbato silla sirena sobre sofa soga soldado sombra sopa sorpresa suela suelo suerte tabla tacón taco tallo tambor tapa tarde tarro taza teatro techo tecla tejado tela tema termo tesoro tiburon tienda tijera timbre tinta toalla tobillo toldo tomate tono torre torta trapo trebol trigo trineo trompa trompo tronco trueno tubo tucan tumba tunel turron uña urraca vacuna valle vapor vaquero vaso vecino vela vena venado ventana verde vereda vestido viaje vida vidrio viento vino violin visita viuda vocal volante yate yegua yema yeso yogur yugo zafiro zanja zarpa zorro zumo".split(" ");
-const LISTA=[...new Set([...PALABRAS,...EXTRA,...MAS])].filter(w=>/^[a-zñ]{3,8}$/.test(w));
-const POR_DIA=10;
-const intentosDe=p=>Math.min(6,Math.max(3,p.length));
-const puntosDe=p=>p.length*10;
-// Cada usuario tiene su propia mezcla, igual en el juego y en el servidor
-const MEZCLAS={};
-function mezcla(uid){
-  if(MEZCLAS[uid])return MEZCLAS[uid];
-  let x=2166136261;for(const c of String(uid))x=Math.imul(x^c.charCodeAt(0),16777619)>>>0;
-  const a=LISTA.slice();
-  for(let i=a.length-1;i>0;i--){x=(Math.imul(x,1664525)+1013904223)>>>0;const j=Math.floor(x/4294967296*(i+1));[a[i],a[j]]=[a[j],a[i]]}
-  return MEZCLAS[uid]=a;
-}
-// Diez palabras por día; a un usuario no se le repiten hasta agotar toda la lista
-const palabraDe=(uid,dia,i)=>{const n=Math.floor(Date.parse(dia+"T00:00:00Z")/864e5),m=mezcla(uid);return m[(n*POR_DIA+i)%m.length]};
-const pad=n=>String(n).padStart(2,"0");
-const hoy=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Havana",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-const leer=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
-const guardar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const TG=window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData?Telegram.WebApp:null;
-const UID=TG&&TG.initDataUnsafe.user?String(TG.initDataUnsafe.user.id):(leer("pd-anon",null)||(()=>{const v="anon"+Math.floor(Math.random()*1e9);guardar("pd-anon",v);return v})());
-const ADMIN="8006522500",esAdmin=!!TG&&UID===ADMIN;
-let acceso=esAdmin||leer("pd-acceso-"+UID,false),pagoInfo=null,pagoError=false;
-let total=null,dia,juego,idx=0,secreta,N,MAX,actual="",vista="inicio",periodo="hoy";
-let stats=leer("pd-stats-"+UID,{j:0,g:0,r:0,m:0});
-const acerto=i=>juego.partidas[i].includes(palabraDe(UID,dia,i));
-const acabada=i=>acerto(i)||juego.partidas[i].length>=intentosDe(palabraDe(UID,dia,i));
-const hechas=()=>juego.partidas.filter((p,i)=>acabada(i)).length;
-const puntos=()=>juego.partidas.reduce((t,p,i)=>t+(acerto(i)&&!(juego.anuladas||[]).includes(i)?puntosDe(palabraDe(UID,dia,i)):0),0);
-const ganado=()=>acerto(idx);
-const terminado=()=>acabada(idx);
-function usar(i){idx=i;secreta=palabraDe(UID,dia,i);N=secreta.length;MAX=intentosDe(secreta);actual=""}
-function cargarDia(){
-  if(dia===hoy())return;
-  dia=hoy();const s=leer("pd-diez-"+UID,null);
-  juego=s&&s.dia===dia?s:{dia,partidas:Array.from({length:POR_DIA},()=>[])};
-  const i=juego.partidas.findIndex((p,k)=>!acabada(k));usar(i<0?POR_DIA-1:i);
-}
-function evaluar(p){
-  const r=Array(N).fill("no"),resto={};
-  for(let i=0;i<N;i++){if(p[i]===secreta[i])r[i]="ok";else resto[secreta[i]]=(resto[secreta[i]]||0)+1}
-  for(let i=0;i<N;i++)if(r[i]!=="ok"&&resto[p[i]]>0){r[i]="casi";resto[p[i]]--}
-  return r;
-}
+const ADMIN="8006522500";
+const tg=window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData?Telegram.WebApp:null;
+const UID=tg&&tg.initDataUnsafe.user?String(tg.initDataUnsafe.user.id):"";
+const esAdmin=UID===ADMIN;
+let E=null,fallo="",vista="inicio",actual="",ocupado=false,pestana="vivo",rank=null,recibido=0,planElegido=0;
+let jugadores=[],cargado=false,entregado=null;
+
+/* ---------- utilidades ---------- */
 const $=id=>document.getElementById(id);
-const fila=(a,b)=>`<div class="row"><b>${a}</b><span>${b}</span></div>`;
-const btn=(t,go)=>`<button class="btn" data-go="${go}">${t}</button>`;
-const cifras=l=>`<div class="stats">${l.map(x=>`<div><b>${x[0]}</b><small>${x[1]}</small></div>`).join("")}</div>`;
-function ir(v){
-  cargarDia();$("menu").hidden=v!=="menu";if(v==="menu")return;
-  if(v==="siguiente"&&acceso){const i=juego.partidas.findIndex((p,k)=>!acabada(k));if(i>=0)usar(i);v="jugar"}
-  if(!acceso&&["jugar","siguiente","fin"].includes(v))v="pago";
-  vista=v;const m=$("main"),f=$("foot");m.scrollTop=0;
-  const completo=hechas()===POR_DIA;
-  if(v==="inicio"){
-    const col=["#5b46c9","#5b46c9","#e58a12","#5b46c9","#14b8c4"];
-    m.innerHTML=`<p class="eyebrow">DISPONIBLE HOY</p><h1>La Palabra del Día</h1><p>Diez palabras nuevas cada día.</p>
-    <div class="art" aria-hidden="true">${col.map((c,i)=>`<i style="--c:${c};left:${i*20-1}%;top:${18+i*27}px"></i>`).join("")}</div>
-    <div class="card">${fila("Hoy",hechas()+" de "+POR_DIA+" palabras")}${fila("Tus puntos de hoy",puntos())}${fila("Ranking","Top 20")}</div>`;
-    f.innerHTML=btn(!acceso?"Pagar para jugar":completo?"Ver resumen":hechas()||juego.partidas[idx].length?"Continuar":"Jugar",completo?"fin":terminado()?"siguiente":"jugar")+`<button class="link" data-go="ayuda">Cómo se juega</button>`;
-  }else if(v==="ayuda"){
-    m.innerHTML=`<p class="eyebrow">ANTES DE JUGAR</p><h1>Lee las pistas</h1>
-    <div class="card">${fila("Cada día",POR_DIA+" palabras")}${fila("De 3 a 8 letras","De 3 a 6 intentos")}${fila("Puntos","10 por letra")}</div>
-    <h2>Acceso</h2><p>Para jugar hay que pagar y esperar a que el administrador confirme la transferencia.</p>
-    <h2>Los colores</h2><p>Verde: exacta. Amarillo: otra posición. Rojo claro: no está en la palabra.</p>
-    <h2>Puntos</h2><p>Solo sumas si completas la palabra. Una de 4 letras vale 40 puntos y una de 6 vale 60.</p>`;
-    f.innerHTML=btn("Jugar",completo?"fin":terminado()?"siguiente":"jugar");
-  }else if(v==="jugar"){
-    if(terminado())return ir("fin");
-    m.innerHTML=`<p class="eyebrow" style="text-align:center">PALABRA ${idx+1} DE ${POR_DIA} · ${puntosDe(secreta)} PUNTOS</p><div id="grid"></div><div id="msg" role="status"></div><div id="kb"></div>`;f.innerHTML="";pintar();
-  }else if(v==="fin"){
-    const fin=terminado(),queda=!completo;
-    m.innerHTML=`<p class="eyebrow">${completo?"RESUMEN DE HOY":fin?"PALABRA "+(idx+1)+" DE "+POR_DIA:"ESTADÍSTICAS"}</p>
-    <h1>${fin?(ganado()?"+"+puntosDe(secreta)+" puntos":"Casi…"):"Tu historial"}</h1>
-    ${fin?`<p>${ganado()?`La palabra era <b>${secreta.toUpperCase()}</b>.`:"No la adivinaste esta vez."}${completo?" Vuelve mañana por otras diez.":""}</p><pre style="text-align:center;font-size:20px;line-height:1.2">${emojis()}</pre>`:""}
-    ${cifras([[puntos(),"Puntos hoy"],[hechas()+"/"+POR_DIA,"Palabras"],[stats.r,"Racha"],[stats.m,"Mejor"]])}${total===null?"":cifras([[total,"Puntos totales"]])}
-    ${cifras([[stats.j,"Jugadas"],[stats.g,"Ganadas"],[stats.j?Math.round(stats.g*100/stats.j)+"%":"0%","Aciertos"]])}<div id="msg" role="status"></div>`;
-    f.innerHTML=(queda?btn(fin?"Siguiente palabra":"Jugar",fin?"siguiente":"jugar"):`<button class="btn" id="compartir">Compartir resultado</button>`)+`<button class="link" data-go="ranking">Ver ranking</button>`;
-    if(!queda)$("compartir").onclick=compartir;
-  }else if(v==="pago"){
-    m.innerHTML=`<p class="eyebrow">ACCESO AL JUEGO</p><h1>Activa tu juego</h1><div id="pago"></div><div id="msg" role="status"></div>`;
-    f.innerHTML=btn("Volver al inicio","inicio");
-    pagoError=false;pintarPago();verificar();
-  }else if(v==="admin"){
-    if(!esAdmin)return ir("inicio");
-    m.innerHTML=`<p class="eyebrow">SOLO ADMINISTRADOR</p><h1>Panel</h1>
-    <div class="card">${fila("Jugadores con puntos",'<span id="aj">…</span>')}${fila("Puntos en total",'<span id="ap">…</span>')}</div>
-    <h2>Pagos por confirmar</h2><div id="pendientes" class="card">Cargando…</div>
-    <h2>Datos de pago</h2><form id="cfg" class="campos">
-    <label>Número de tarjeta<input id="ctarjeta" inputmode="numeric" required></label>
-    <label>Teléfono de confirmación<input id="ctel" inputmode="tel" required></label>
-    <label>Importe a pagar (opcional)<input id="cmonto" maxlength="30" placeholder="Ej.: 100 CUP"></label>
-    <button class="btn" id="cguardar" disabled>Guardar datos de pago</button></form>
-    <h2>Jugadores</h2><input id="buscar" type="search" placeholder="Buscar por nombre o usuario" aria-label="Buscar jugador" autocomplete="off">
-    <div id="jugadores" class="card">Cargando…</div>
-    <h2>Zona de peligro</h2><p>Pone a cero los puntos de todos los jugadores, hoy y en total. No se puede deshacer.</p>
-    <button class="btn" id="reiniciar" style="background:#c8323c;margin-top:14px">Eliminar puntos de todos</button>`;
-    f.innerHTML=`<div id="msg" role="status"></div>`+btn("Volver al inicio","inicio");
-    $("reiniciar").onclick=paso1;$("buscar").oninput=pintarJugadores;$("cfg").onsubmit=guardarPago;cfgCargada=false;resumen("admin/resumen");
-  }else if(v==="ranking"){
-    m.innerHTML=`<p class="eyebrow">PUNTOS GANADOS</p><h1>Top 20</h1><div style="display:flex;gap:8px">${[["hoy","Hoy"],["total","Total"]].map(([k,t])=>`<button class="k" style="height:42px;text-transform:none;${periodo===k?"background:#8b5cf6":""}" data-periodo="${k}">${t}</button>`).join("")}</div><div id="lista" class="rank card">Cargando…</div>`;
-    f.innerHTML=btn(completo?"Ver resumen":terminado()?"Siguiente palabra":"Jugar",completo?"fin":terminado()?"siguiente":"jugar");
-    ranking();
-  }
-}
-function emojis(){return juego.partidas[idx].map(p=>evaluar(p).map(c=>({ok:"🟩",casi:"🟨",no:"🟥"}[c])).join("")).join("\n")}
-function pintar(){
-  let g="";const est={},peso={no:1,casi:2,ok:3};
-  for(let i=0;i<MAX;i++){
-    const hechos=juego.partidas[idx],p=hechos[i],w=p||(i===hechos.length?actual:""),r=p?evaluar(p):[];
-    if(p)[...p].forEach((l,j)=>{if(!est[l]||peso[r[j]]>peso[est[l]])est[l]=r[j]});
-    g+=`<div class="fila" style="grid-template-columns:repeat(${N},1fr)">${[...Array(N).keys()].map(j=>`<div class="t ${r[j]||(w[j]?"lleno":"")}">${w[j]||""}</div>`).join("")}</div>`;
-  }
-  $("grid").style.width=`min(100%,${N*60}px,${Math.round(36*N/MAX*1.1)}vh)`;
-  $("grid").innerHTML=g;
-  $("kb").innerHTML=["qwertyuiop","asdfghjklñ",">zxcvbnm<"].map(f=>`<div class="kb">${[...f].map(l=>l===">"?`<button class="k ancha" data-k="Enter">ENVIAR</button>`:l==="<"?`<button class="k ancha" data-k="Backspace" aria-label="Borrar">⌫</button>`:`<button class="k ${est[l]||""}" data-k="${l}">${l}</button>`).join("")}</div>`).join("");
-}
-function tecla(k){
-  if(vista!=="jugar"||!$("menu").hidden||terminado())return;
-  if(dia!==hoy())return ir("inicio");
-  const hechos=juego.partidas[idx];
-  if(k==="Backspace")actual=actual.slice(0,-1);
-  else if(k==="Enter"){
-    if(actual.length<N){$("msg").textContent="Faltan letras";const f=$("grid").children[hechos.length];f.classList.remove("shake");void f.offsetWidth;f.classList.add("shake");return}
-    hechos.push(actual);actual="";guardar("pd-diez-"+UID,juego);
-    if(terminado())cerrar();
-  }else if(/^[a-zñ]$/i.test(k)&&actual.length<N)actual+=k.toLowerCase();
-  else return;
-  $("msg").textContent="";pintar();
-  if(terminado()){const d=dia,i=idx;setTimeout(()=>{if(vista==="jugar"&&dia===d&&idx===i)ir("fin")},1300)}
-}
-function cerrar(){
-  stats.j++;
-  if(ganado()){stats.g++;stats.r++;stats.m=Math.max(stats.m,stats.r)}else stats.r=0;
-  guardar("pd-stats-"+UID,stats);enviar().catch(()=>{});
-}
-async function api(ruta,datos){
-  if(!API||!tg)throw new Error("sin ranking");
-  const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
-  try{
-    const r=await fetch(API.replace(/\/$/,"")+"/"+ruta,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,...datos}),signal:c.signal});
-    if(!r.ok){const x=await r.json().catch(()=>({}));throw Object.assign(new Error(r.status),{msg:x.error})}
-    return await r.json();
-  }finally{clearTimeout(t)}
-}
-// Envía todas las palabras terminadas hoy; el servidor cuenta cada una una sola vez
-async function enviar(){
-  const d=await api("score",{dia:juego.dia,partidas:juego.partidas.map((intentos,idx)=>({idx,intentos})).filter(x=>acabada(x.idx))});
-  // El servidor manda el progreso de este usuario (sirve al cambiar de teléfono)
-  aplicar(d);
-  total=d.mias.total;
-  if(d.mias.dia===juego.dia){
-    // Palabras ganadas cuyos puntos se reiniciaron
-    juego.anuladas=d.mias.partidas.filter(p=>p.puntos===0).map(p=>p.idx);
-    guardar("pd-diez-"+UID,juego);
-    let cambio=false;
-    for(const p of d.mias.partidas)if(!acabada(p.idx)){juego.partidas[p.idx]=p.intentos;cambio=true}
-    if(cambio){
-      guardar("pd-diez-"+UID,juego);
-      if(acabada(idx)){const i=juego.partidas.findIndex((p,k)=>!acabada(k));if(i>=0)usar(i)}
-      if(vista==="inicio"||vista==="jugar")ir("inicio");
-    }
-  }
-  return d;
-}
-function aviso(t){const p=document.createElement("p");p.style.padding="14px 0";p.textContent=t;$("lista").replaceChildren(p)}
-async function ranking(){
-  if(!tg)return aviso("Abre el juego desde Telegram para ver el ranking.");
-  const pedido=periodo;
-  try{
-    const d=await enviar();
-    if(vista!=="ranking"||pedido!==periodo)return;
-    const filaRank=x=>{
-      const r=nodo("div",x.yo?"row yo":"row");
-      r.append(nodo("b","",x.pos||"—"),nodo("span","",x.nombre+(x.yo?" (tú)":"")),nodo("span","",x.puntos+" pts"));
-      return r;
-    };
-    const filas=d[pedido].map(filaRank),mio=d.mio[pedido];
-    if(!filas.length)filas.push(nodo("p","vacio","Todavía no hay puntos. Completa una palabra para aparecer."));
-    // Fuera de los 20 primeros: mi puesto aparece debajo
-    if(!d[pedido].some(x=>x.yo)){
-      filas.push(nodo("p","separa",mio.pos?"Tu puesto":"Aún no tienes puesto"),filaRank(mio));
-    }
-    $("lista").replaceChildren(...filas);
-  }catch(e){if(vista==="ranking")aviso("No se pudo cargar el ranking. Revisa tu conexión y vuelve a abrirlo.")}
-}
-let jugadores=[];
-const limpio=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const nodo=(tag,clase,texto)=>{const e=document.createElement(tag);e.className=clase;if(texto!==undefined)e.textContent=texto;return e};
-function pintarJugadores(){
-  const caja=$("jugadores");if(vista!=="admin"||!caja)return;
-  const q=limpio($("buscar").value).trim().replace(/^@/,"");
-  const l=jugadores.filter(j=>limpio(j.nombre).includes(q)||limpio(j.usuario).includes(q));
-  if(!l.length){caja.replaceChildren(nodo("p","vacio",jugadores.length?"Ningún jugador coincide con la búsqueda.":"Todavía no hay jugadores."));return}
-  caja.replaceChildren(...l.map(j=>{
-    const r=nodo("div","row jug"),quien=nodo("div","quien");
-    quien.append(nodo("b","",j.nombre||"Jugador"),nodo("small","",j.usuario?"@"+j.usuario:"sin nombre de usuario"));
-    const borrar=nodo("button","borrar","Eliminar");
-    borrar.setAttribute("aria-label","Eliminar puntos de "+(j.nombre||"Jugador"));
-    borrar.textContent="Eliminar puntos";borrar.disabled=!j.puntos;borrar.onclick=()=>eliminar(j);
-    const pago=nodo("button","borrar","Eliminar pago");
-    pago.setAttribute("aria-label","Eliminar pago de "+(j.nombre||"Jugador"));
-    pago.disabled=!j.pagoEstado;pago.onclick=()=>eliminarPago(j);
-    quien.append(nodo("small","",{aprobado:"✅ Pago aceptado",pendiente:"⏳ Pago por confirmar",rechazado:"❌ Pago rechazado"}[j.pagoEstado]||"Sin pago"));
-    const arriba=nodo("div","arriba"),acciones=nodo("div","acciones");
-    arriba.append(quien,nodo("span","",j.puntos+" pts"));acciones.append(borrar,pago);
-    r.className="jug pend";r.append(arriba,acciones);return r;
-  }));
+const fila=(a,b)=>`<div class="row"><b>${a}</b><span>${b}</span></div>`;
+const btn=(t,go)=>`<button class="btn" data-go="${go}">${t}</button>`;
+const fecha=t=>new Date(t).toLocaleString("es",{timeZone:"America/Havana",day:"numeric",month:"long",hour:"numeric",minute:"2-digit"});
+const limpio=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const aviso=t=>{const m=$("msg");if(m)m.textContent=t};
+function falta(ms){
+  const s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),p=n=>String(n).padStart(2,"0");
+  return (d?d+" d ":"")+p(Math.floor(s%86400/3600))+":"+p(Math.floor(s%3600/60))+":"+p(s%60);
 }
-function eliminarPago(j){
-  const quien="<b>"+esc(j.nombre||"Jugador")+"</b>"+(j.usuario?" (@"+esc(j.usuario)+")":"");
-  alerta("¿Eliminar el pago?","Vas a eliminar el pago de "+quien+". No podrá jugar hasta pagar de nuevo.","Continuar",()=>
-    alerta("Última confirmación","El registro del pago de "+quien+" se borrará y <b>no se puede recuperar</b>.","Sí, eliminar su pago",async()=>{
-      $("msg").textContent="Eliminando…";
-      if(await resumen("admin/borrarpago",{uid:j.uid,confirmar:"ELIMINAR"})){
-        if(vista==="admin")$("msg").textContent="Pago eliminado.";
-        verificar();
-      }
-    }));
-}
-function eliminar(j){
-  const quien="<b>"+esc(j.nombre||"Jugador")+"</b>"+(j.usuario?" (@"+esc(j.usuario)+")":"");
-  alerta("¿Eliminar puntos?","Vas a eliminar los <b>"+Number(j.puntos)+" puntos</b> de "+quien+".","Continuar",()=>
-    alerta("Última confirmación","Los puntos de "+quien+" se perderán y <b>no se pueden recuperar</b>.","Sí, eliminar sus puntos",async()=>{
-      $("msg").textContent="Eliminando…";
-      if(await resumen("admin/eliminar",{uid:j.uid,confirmar:"ELIMINAR"})){
-        if(vista==="admin")$("msg").textContent="Puntos eliminados.";
-        enviar().catch(()=>{});
-      }
-    }));
-}
-let cfgCargada=false,entregado=null;
-function aplicar(d){
-  acceso=esAdmin||!!d.acceso;guardar("pd-acceso-"+UID,acceso);
-  if(d.pago)pagoInfo=d;
-}
-async function verificar(){
-  if(!tg)return;
+async function api(ruta,datos){
+  if(!tg)throw Object.assign(new Error(),{msg:"Abre el juego desde Telegram."});
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
   try{
-    aplicar(await api("estado"));pagoError=false;
-    if(vista==="pago"){if(acceso){ir("inicio");enviar().catch(()=>{})}else pintarPago()}
-    else if(vista==="inicio")ir("inicio");
-    else if(vista==="jugar"&&!acceso)ir("pago");
-  }catch(e){pagoError=true;if(vista==="pago")pintarPago()}
+    const r=await fetch(API+"/"+ruta,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,...datos}),signal:c.signal});
+    const d=await r.json();
+    if(!r.ok)throw Object.assign(new Error(),{msg:d.error,sinAcceso:d.sinAcceso});
+    return d;
+  }finally{clearTimeout(t)}
 }
+const texto=e=>e.msg||"Sin conexión con el servidor. Vuelve a intentarlo.";
+
+/* ---------- estado del jugador ---------- */
+function aplicar(d){
+  E={...E,...d};
+  if(d.quedan!==undefined){recibido=Date.now()}
+}
+async function cargar(){
+  if(!tg)return;
+  try{aplicar(await api("estado"));fallo=""}catch(e){fallo=texto(e)}
+  if(["inicio","pago","stats"].includes(vista))ir(vista,true);
+}
+const restante=()=>E.quedan-(Date.now()-recibido);
+
+/* ---------- vistas ---------- */
+function ir(v,refresco){
+  $("menu").hidden=v!=="menu";if(v==="menu")return;
+  if(v==="jugar")return jugar();
+  vista=v;const m=$("main"),f=$("foot");if(!refresco)m.scrollTop=0;
+  if(v==="inicio"){
+    const col=["#5b46c9","#5b46c9","#e58a12","#5b46c9","#14b8c4"];
+    let datos="";
+    if(!tg)datos=`<p style="margin-top:18px">Abre el juego desde Telegram para jugar.</p>`;
+    else if(E)datos=`<div class="card">${fila("Puntos de la semana",E.puntos)}${fila("El ranking cierra en",`<span data-cuenta>${falta(restante())}</span>`)}${fila("Suscripción",esAdmin?"Administrador":E.acceso?"Hasta "+esc(fecha(E.vence)):E.estado==="pendiente"?"En revisión":E.estado==="vencido"?"Vencida":"Sin activar")}</div>`;
+    else datos=`<p style="margin-top:18px">${fallo?esc(fallo):"Cargando…"}</p>`;
+    m.innerHTML=`<p class="eyebrow">JUEGA SIN LÍMITE</p><h1>La Palabra del Día</h1><p>Adivina todas las palabras que quieras.</p>
+    <div class="art" aria-hidden="true">${col.map((c,i)=>`<i style="--c:${c};left:${i*20-1}%;top:${18+i*27}px"></i>`).join("")}</div>${datos}`;
+    f.innerHTML=(!tg?"":E?btn(E.acceso?"Jugar":E.estado==="pendiente"?"Ver estado del pago":"Suscribirme",E.acceso?"jugar":"pago"):`<button class="btn" id="reintentar">Reintentar</button>`)+`<button class="link" data-go="ayuda">Cómo se juega</button>`;
+    if($("reintentar"))$("reintentar").onclick=()=>{fallo="";ir("inicio");cargar()};
+  }else if(v==="ayuda"){
+    m.innerHTML=`<p class="eyebrow">ANTES DE JUGAR</p><h1>Lee las pistas</h1>
+    <div class="card">${fila("Palabras","Sin límite")}${fila("De 3 a 8 letras","De 3 a 6 intentos")}${fila("Puntos","10 por letra")}</div>
+    <h2>Los colores</h2><p>Verde: exacta. Amarillo: otra posición. Rojo claro: no está en la palabra.</p>
+    <h2>Puntos</h2><p>Solo sumas si completas la palabra. No se te repite ninguna hasta agotar el diccionario.</p>
+    <h2>Suscripción</h2><p>Para jugar y competir necesitas una suscripción activa, confirmada por el administrador.</p>
+    <h2>Ranking semanal</h2><p>Cierra cada domingo a las 8:00 pm, hora de Cuba. El nuevo ranking empieza con estas bonificaciones:</p>
+    <div class="card">${fila("1.º lugar","+300 puntos")}${fila("2.º lugar","+200 puntos")}${fila("3.º lugar","+100 puntos")}${fila("4.º al 10.º","+50 puntos")}</div>`;
+    f.innerHTML=btn("Volver al inicio","inicio");
+  }else if(v==="stats"){
+    const s=E?.marcas||{jugadas:0,ganadas:0,racha:0,mejor:0};
+    m.innerHTML=`<p class="eyebrow">ESTADÍSTICAS</p><h1>Tu historial</h1><div class="card">${fila("Puntos de la semana",E?.puntos||0)}${fila("Palabras jugadas",s.jugadas)}${fila("Palabras ganadas",s.ganadas)}${fila("Aciertos",(s.jugadas?Math.round(s.ganadas*100/s.jugadas):0)+"%")}${fila("Racha actual",s.racha)}${fila("Mejor racha",s.mejor)}</div>`;
+    f.innerHTML=btn("Volver al inicio","inicio");
+  }else if(v==="ranking"){
+    m.innerHTML=`<p class="eyebrow">RANKING SEMANAL</p><h1>Top 20</h1><p>${rank?"":" "}Cierra en <b data-cuenta></b></p>
+    <div style="display:flex;gap:8px;margin-top:12px">${[["vivo","En vivo"],["ganadores","Últimos ganadores"]].map(([k,t])=>`<button class="k" style="height:42px;text-transform:none;${pestana===k?"background:#8b5cf6":""}" data-pestana="${k}">${t}</button>`).join("")}</div><div id="lista" class="rank card">Cargando…</div>`;
+    f.innerHTML=btn("Volver al inicio","inicio");
+    pintarRanking();actualizarRanking();
+  }else if(v==="pago"){
+    if(E?.acceso)return ir("inicio");
+    if(!refresco||!$("pago")){
+      m.innerHTML=`<p class="eyebrow">SUSCRIPCIÓN</p><h1>Activa tu juego</h1><div id="pago"></div>`;
+      f.innerHTML=`<div id="msg" role="status"></div>`+btn("Volver al inicio","inicio");
+    }
+    pintarPago();
+  }else if(v==="admin"){
+    if(!esAdmin)return ir("inicio");
+    panel();
+  }
+}
+
+/* ---------- juego ---------- */
+async function jugar(siguiente){
+  if(!E?.acceso)return ir("pago");
+  vista="jugar";actual="";
+  const g=E.partida;
+  if(g&&!siguiente){dibujar();return}
+  $("main").innerHTML=`<p>Buscando una palabra…</p><div id="msg" role="status"></div>`;$("foot").innerHTML="";
+  await pedir("palabra",{});
+}
+async function pedir(ruta,datos){
+  if(ocupado)return;
+  ocupado=true;
+  try{
+    const d=await api(ruta,datos);
+    const antes=E.partida;aplicar(d);
+    // Solo vacía lo escrito si el intento quedó registrado
+    if(!antes||antes.num!==d.partida.num||antes.intentos.length!==d.partida.intentos.length)actual="";
+    if(vista==="jugar")dibujar();
+  }catch(e){
+    if(e.sinAcceso){E.acceso=false;E.estado="vencido";ocupado=false;await cargar();return ir("pago")}
+    if(vista==="jugar"){
+      aviso(texto(e));
+      if(ruta==="palabra")$("foot").innerHTML=btn("Reintentar","jugar");
+    }
+  }finally{ocupado=false}
+}
+function dibujar(){
+  const g=E.partida,N=g.letras,MAX=g.max;
+  if(!$("grid")){
+    $("main").innerHTML=`<p class="eyebrow" style="text-align:center" id="titulo"></p><div id="grid"></div><div id="msg" role="status"></div><div id="kb"></div>`;
+  }
+  $("titulo").textContent=`${N} LETRAS · ${g.puntos} PUNTOS · SEMANA: ${E.puntos}`;
+  const est={},peso={no:1,casi:2,ok:3};let h="";
+  for(let i=0;i<MAX;i++){
+    const t=g.intentos[i],w=t?t.palabra:i===g.intentos.length&&!g.terminada?actual:"",r=t?t.colores:[];
+    if(t)[...w].forEach((l,j)=>{if(!est[l]||peso[r[j]]>peso[est[l]])est[l]=r[j]});
+    h+=`<div class="fila" style="grid-template-columns:repeat(${N},1fr)">${[...Array(N).keys()].map(j=>`<div class="t ${r[j]||(w[j]?"lleno":"")}">${esc(w[j]||"")}</div>`).join("")}</div>`;
+  }
+  $("grid").style.width=`min(100%,${N*60}px,${Math.round(36*N/MAX*1.1)}vh)`;
+  $("grid").innerHTML=h;
+  if(g.terminada){
+    $("kb").innerHTML="";
+    aviso(g.gano?`¡Correcto! +${g.puntos} puntos`:"No la adivinaste esta vez.");
+    $("foot").innerHTML=`<button class="btn" id="sig">Siguiente palabra</button><button class="link" data-go="ranking">Ver ranking</button>`;
+    $("sig").onclick=()=>{$("main").innerHTML="";jugar(true)};
+  }else{
+    $("foot").innerHTML="";
+    $("kb").innerHTML=["qwertyuiop","asdfghjklñ",">zxcvbnm<"].map(f=>`<div class="kb">${[...f].map(l=>l===">"?`<button class="k ancha" data-k="Enter">ENVIAR</button>`:l==="<"?`<button class="k ancha" data-k="Backspace" aria-label="Borrar">⌫</button>`:`<button class="k ${est[l]||""}" data-k="${l}">${l}</button>`).join("")}</div>`).join("");
+  }
+}
+function tecla(k){
+  const g=E?.partida;
+  if(vista!=="jugar"||!g||g.terminada||ocupado||!$("menu").hidden||!$("alerta").hidden||!$("grid"))return;
+  if(k==="Enter"){
+    if(actual.length<g.letras){aviso("Faltan letras");const f=$("grid").children[g.intentos.length];f.classList.remove("shake");void f.offsetWidth;f.classList.add("shake");return}
+    aviso("Comprobando…");
+    return pedir("intento",{palabra:actual,num:g.num,hechos:g.intentos.length}).then(()=>{const m=$("msg");if(m&&m.textContent==="Comprobando…")m.textContent=""});
+  }
+  if(k==="Backspace")actual=actual.slice(0,-1);
+  else if(/^[a-zñ]$/i.test(k)&&actual.length<g.letras)actual+=k.toLowerCase();
+  else return;
+  aviso("");dibujar();
+}
+
+/* ---------- ranking en vivo ---------- */
+async function actualizarRanking(){
+  try{rank=await api("ranking");rank.recibido=Date.now();if(vista==="ranking")pintarRanking()}
+  catch(e){if(vista==="ranking"&&!rank)$("lista").textContent=texto(e)}
+}
+function pintarRanking(){
+  if(!rank||!$("lista"))return;
+  const filaRank=(x,extra)=>{const r=nodo("div",x.yo?"row yo":"row");r.append(nodo("b","",x.pos||"—"),nodo("span","",x.nombre+(x.yo?" (tú)":"")),nodo("span","",x.puntos+" pts"+(extra||"")));return r};
+  let filas;
+  if(pestana==="vivo"){
+    filas=rank.top.map(x=>filaRank(x));
+    if(!filas.length)filas=[nodo("p","vacio","Todavía no hay puntos esta semana.")];
+    if(!rank.top.some(x=>x.yo))filas.push(nodo("p","separa",rank.mio.pos?"Tu puesto":"Aún no tienes puesto"),filaRank(rank.mio));
+  }else{
+    const g=rank.ganadores;
+    filas=g&&g.lista.length?[nodo("p","vacio","Cierre del "+g.fecha),...g.lista.map(x=>filaRank(x," · +"+x.bono))]:[nodo("p","vacio","Los primeros resultados salen este domingo a las 8:00 pm.")];
+  }
+  $("lista").replaceChildren(...filas);
+}
+// Cuenta atrás cada segundo y ranking cada 10 segundos
+let tic=0;
+setInterval(()=>{
+  if(document.hidden)return;
+  tic++;
+  let ms=null;
+  if(vista==="ranking"&&rank)ms=rank.quedan-(Date.now()-rank.recibido);
+  else if(E)ms=restante();
+  if(ms!==null)document.querySelectorAll("[data-cuenta]").forEach(x=>x.textContent=falta(ms));
+  if(vista==="ranking"&&(tic%10===0||(ms!==null&&ms<=0&&tic%3===0)))actualizarRanking();
+},1000);
+
+/* ---------- suscripción ---------- */
 function pintarPago(){
   const c=$("pago");if(!c)return;
-  if(!tg){c.innerHTML="<p>Abre el juego desde Telegram para pagar y jugar.</p>";return}
-  if(!pagoInfo){c.innerHTML=pagoError?`<p>No se pudo conectar con el servidor.</p><button class="btn" id="reintentar" style="margin-top:14px">Reintentar</button>`:"<p>Cargando…</p>";if(pagoError)$("reintentar").onclick=()=>{pagoError=false;pintarPago();verificar()};return}
-  const {estado,txid,pago}=pagoInfo;
-  if(c.dataset.estado===estado+txid&&$("txid"))return; // conserva lo escrito
-  c.dataset.estado=estado+txid;
+  if(!E){c.innerHTML=`<p>${tg?esc(fallo||"Cargando…"):"Abre el juego desde Telegram para suscribirte."}</p>`;return}
+  const {estado,txid,pago,planes}=E,clave=JSON.stringify([estado,txid,pago,planes]);
+  if(c.dataset.clave===clave)return; // conserva lo que se esté escribiendo
+  c.dataset.clave=clave;
   const dato=(t,v,id)=>`<div class="row"><div class="quien"><small>${t}</small><b>${esc(v)}</b></div><button type="button" class="copiar" data-copiar="${id}">Copiar</button></div>`;
-  const formulario=boton=>`<form id="fp" class="campos"><label>ID de la transferencia<input id="txid" maxlength="40" autocomplete="off" autocapitalize="characters" required></label><button class="btn" id="enviarpago">${boton}</button></form>`;
-  if(estado==="pendiente")c.innerHTML=`<p><b>⏳ Pago en revisión.</b> El administrador debe confirmarlo.</p><div class="card">${fila("ID enviado",esc(txid))}</div><button class="btn" id="comprobar" style="margin-top:14px">Comprobar estado</button><h2>¿Te equivocaste de ID?</h2>${formulario("Corregir ID")}`;
-  else c.innerHTML=`${estado==="rechazado"?`<p><b>❌ No se pudo confirmar el pago</b> con el ID ${esc(txid)}. Revísalo y envíalo de nuevo.</p>`:""}
-    <p>1. Transfiere${pago.monto?" <b>"+esc(pago.monto)+"</b>":""} a esta tarjeta.<br>2. Confirma la transferencia al número de abajo.<br>3. Escribe el ID de la transferencia.</p>
-    <div class="card">${dato("Tarjeta",pago.tarjeta,"tarjeta")}${dato("Confirmar al número",pago.telefono,"telefono")}</div>${formulario("Enviar para revisión")}`;
-  if($("comprobar"))$("comprobar").onclick=async()=>{$("msg").textContent="Comprobando…";await verificar();if(vista==="pago")$("msg").textContent=pagoError?"No se pudo conectar.":"Todavía no está confirmado."};
+  if(!planes.some(p=>p.id===planElegido))planElegido=planes[0]?.id||0;
+  const formulario=boton=>`<div class="planes" role="radiogroup" aria-label="Suscripción">${planes.map(p=>`<label class="plan"><input type="radio" name="plan" value="${p.id}" ${p.id===planElegido?"checked":""}><span><b>${esc(p.nombre)}</b><small>${p.dias} ${p.dias===1?"día":"días"}</small></span><em>${esc(p.precio||"Consultar")}</em></label>`).join("")}</div>
+    <div class="card">${dato("Tarjeta",pago.tarjeta,"tarjeta")}${dato("Confirmar al número",pago.telefono,"telefono")}</div>
+    <form id="fp" class="campos"><label>ID de la transferencia<input id="txid" maxlength="40" autocomplete="off" autocapitalize="characters" required></label><button class="btn" id="enviarpago">${boton}</button></form>`;
+  if(!planes.length)c.innerHTML="<p>No hay suscripciones disponibles en este momento.</p>";
+  else if(estado==="pendiente")c.innerHTML=`<p><b>⏳ Pago en revisión.</b> El administrador debe confirmarlo.</p><div class="card">${fila("ID enviado",esc(txid))}</div><button class="btn" id="comprobar" style="margin-top:14px">Comprobar estado</button><h2>¿Te equivocaste?</h2>${formulario("Corregir envío")}`;
+  else c.innerHTML=`${estado==="rechazado"?`<p><b>❌ No se pudo confirmar el pago</b> con el ID ${esc(txid)}.</p>`:estado==="vencido"?"<p><b>Tu suscripción venció.</b> Renuévala para seguir jugando.</p>":""}<p>Elige tu suscripción, transfiere a la tarjeta, confirma al número y escribe el ID de la transferencia.</p>${formulario("Enviar para revisión")}`;
+  c.querySelectorAll('[name="plan"]').forEach(x=>x.onchange=()=>planElegido=Number(x.value));
   c.querySelectorAll("[data-copiar]").forEach(x=>x.onclick=async()=>{
-    const v=pago[x.dataset.copiar].replace(/ /g,"");
-    try{await navigator.clipboard.writeText(v);x.textContent="Copiado"}catch(e){$("msg").textContent="Mantén pulsado el número para copiarlo."}
+    try{await navigator.clipboard.writeText(pago[x.dataset.copiar].replace(/ /g,""));x.textContent="Copiado"}catch(e){aviso("Mantén pulsado el número para copiarlo.")}
   });
-  $("fp").onsubmit=async e=>{
-    e.preventDefault();const t=$("txid").value.trim();
-    try{if(tg.isVersionAtLeast&&tg.isVersionAtLeast("6.9")&&!tg.initDataUnsafe.user.allows_write_to_pm)tg.requestWriteAccess()}catch(x){}$("enviarpago").disabled=true;$("msg").textContent="Enviando…";
-    try{aplicar(await api("pagar",{txid:t}));if(vista!=="pago")return;if(acceso)return ir("inicio");$("msg").textContent="";pintarPago()}
-    catch(x){if(vista!=="pago")return;$("msg").textContent=x.msg||"No se pudo enviar. Revisa tu conexión.";$("enviarpago").disabled=false}
+  if($("comprobar"))$("comprobar").onclick=async()=>{aviso("Comprobando…");await cargar();if(vista==="pago")aviso(fallo||"Todavía no está confirmado.")};
+  if($("fp"))$("fp").onsubmit=async e=>{
+    e.preventDefault();
+    try{if(tg.isVersionAtLeast&&tg.isVersionAtLeast("6.9")&&!tg.initDataUnsafe.user.allows_write_to_pm)tg.requestWriteAccess()}catch(x){}
+    $("enviarpago").disabled=true;aviso("Enviando…");
+    try{aplicar(await api("pagar",{txid:$("txid").value.trim(),plan:planElegido}));if(vista==="pago"){ir("pago",true);aviso("")}}
+    catch(x){if(vista==="pago"){aviso(texto(x));$("enviarpago").disabled=false}}
   };
 }
+
+/* ---------- administración ---------- */
+function panel(){
+  cargado=false;jugadores=[];
+  $("main").innerHTML=`<p class="eyebrow">SOLO ADMINISTRADOR</p><h1>Panel</h1>
+  <div class="card">${fila("Jugadores con puntos",'<span id="aj">…</span>')}${fila("Puntos de la semana",'<span id="ap">…</span>')}</div>
+  <h2>Pagos por confirmar</h2><div id="pendientes" class="card">Cargando…</div>
+  <h2>Suscripciones</h2><form id="fplanes" class="campos">${[0,1,2].map(i=>`<fieldset><legend>Suscripción ${i+1}</legend>
+    <label>Nombre<input id="pn${i}" maxlength="30" required></label>
+    <label>Duración en días<input id="pd${i}" type="number" min="1" max="3650" required></label>
+    <label>Precio<input id="pp${i}" maxlength="30" placeholder="Ej.: 100 CUP"></label>
+    <label class="check"><input id="pv${i}" type="checkbox"> Visible para los jugadores</label></fieldset>`).join("")}
+    <button class="btn" disabled>Guardar suscripciones</button></form>
+  <h2>Datos de pago</h2><form id="cfg" class="campos">
+    <label>Número de tarjeta<input id="ctarjeta" inputmode="numeric" required></label>
+    <label>Teléfono de confirmación<input id="ctel" inputmode="tel" required></label>
+    <button class="btn" disabled>Guardar datos de pago</button></form>
+  <h2>Jugadores</h2><input id="buscar" type="search" placeholder="Buscar por nombre o usuario" aria-label="Buscar jugador" autocomplete="off">
+  <div id="jugadores" class="card">Cargando…</div>
+  <h2>Zona de peligro</h2><p>Pone a cero los puntos de la semana de todos los jugadores. No se puede deshacer.</p>
+  <button class="btn" id="reiniciar" style="background:#c8323c;margin-top:14px">Eliminar puntos de todos</button>`;
+  $("foot").innerHTML=`<div id="msg" role="status"></div>`+btn("Volver al inicio","inicio");
+  $("buscar").oninput=pintarJugadores;
+  $("reiniciar").onclick=()=>alerta("¿Eliminar todos los puntos?","Vas a poner a cero los puntos de <b>todos los jugadores</b>.","Continuar",()=>
+    alerta("Última confirmación","Esta acción <b>no se puede deshacer</b>. Escribe REINICIAR para confirmar.","Borrar todos los puntos",async()=>{
+      if(await admin("reiniciar",{confirmar:"REINICIAR"}))aviso("Puntos eliminados.");
+    },"REINICIAR"));
+  $("cfg").onsubmit=async e=>{e.preventDefault();aviso("Guardando…");if(await admin("config",{tarjeta:$("ctarjeta").value,telefono:$("ctel").value}))aviso("Datos de pago guardados.")};
+  $("fplanes").onsubmit=async e=>{e.preventDefault();aviso("Guardando…");
+    if(await admin("planes",{planes:[0,1,2].map(i=>({nombre:$("pn"+i).value,dias:Number($("pd"+i).value),precio:$("pp"+i).value,visible:$("pv"+i).checked}))}))aviso("Suscripciones guardadas.")};
+  admin("resumen");
+}
+async function admin(accion,datos){
+  try{
+    const d=await api("admin/"+accion,datos);
+    if(vista!=="admin")return false;
+    entregado=d.entregado;jugadores=d.lista;
+    $("aj").textContent=d.jugadores;$("ap").textContent=d.puntos;
+    pintarPendientes(d.pendientes);pintarJugadores();
+    // No pisar lo que se esté escribiendo
+    if(!cargado||accion==="config"){$("ctarjeta").value=d.pago.tarjeta;$("ctel").value=d.pago.telefono}
+    if(!cargado||accion==="planes")d.planes.forEach((p,i)=>{$("pn"+i).value=p.nombre;$("pd"+i).value=p.dias;$("pp"+i).value=p.precio;$("pv"+i).checked=p.visible});
+    cargado=true;document.querySelectorAll("form .btn").forEach(x=>x.disabled=false);
+    return true;
+  }catch(e){
+    if(vista==="admin"){aviso(texto(e));if(!cargado){$("jugadores").textContent=$("pendientes").textContent="No se pudo cargar."}}
+    return false;
+  }
+}
+function alerta(titulo,cuerpo,accion,alAceptar,palabra){
+  const d=$("alerta");d.hidden=false;
+  d.innerHTML=`<div role="alertdialog" aria-modal="true" aria-labelledby="at"><h2 id="at">⚠️ ${titulo}</h2><p>${cuerpo}</p>${palabra?`<input id="conf" autocomplete="off" autocapitalize="characters" aria-label="Escribe ${palabra}" placeholder="Escribe ${palabra}">`:""}<button class="btn" id="si" style="background:#c8323c">${accion}</button><button class="link" id="no">Cancelar</button></div>`;
+  const si=$("si");
+  $("no").onclick=()=>d.hidden=true;
+  if(palabra){si.disabled=true;$("conf").oninput=e=>si.disabled=e.target.value.trim().toUpperCase()!==palabra}
+  si.onclick=()=>{d.hidden=true;alAceptar()};
+}
+const quienEs=j=>"<b>"+esc(j.nombre||"Jugador")+"</b>"+(j.usuario?" (@"+esc(j.usuario)+")":"");
+const persona=(j,...mas)=>{const q=nodo("div","quien");q.append(nodo("b","",j.nombre||"Jugador"),nodo("small","",j.usuario?"@"+j.usuario:"sin nombre de usuario"),...mas.map(t=>nodo("small","",t)));return q};
 function pintarPendientes(l){
   const c=$("pendientes");
   if(!l.length){c.replaceChildren(nodo("p","vacio","No hay pagos pendientes."));return}
   c.replaceChildren(...l.map(p=>{
-    const r=nodo("div","pend"),quien=nodo("div","quien"),botones=nodo("div","acciones");
-    quien.append(nodo("b","",p.nombre||"Jugador"),nodo("small","",p.usuario?"@"+p.usuario:"sin nombre de usuario"),nodo("small","",new Date(p.fecha).toLocaleString("es")),nodo("p","","ID: "+p.txid));
-    for(const [texto,clase,estado] of [["Confirmar","si","aprobado"],["Rechazar","borrar","rechazado"]]){
-      const x=nodo("button",clase,texto);
-      x.onclick=()=>alerta(texto+" pago",(estado==="aprobado"?"Comprueba que recibiste el dinero. Se habilitará el juego para ":"No se habilitará el juego para ")+"<b>"+esc(p.nombre||"Jugador")+"</b>.<br>ID: <b>"+esc(p.txid)+"</b>",texto,async()=>{
-        if(await resumen("admin/pago",{uid:p.uid,txid:p.txid,estado})&&vista==="admin")$("msg").textContent=(estado==="aprobado"?"Pago confirmado.":"Pago rechazado.")+(entregado===false?" No se le pudo enviar el mensaje: no ha iniciado el bot.":"");
+    const r=nodo("div","pend"),quien=persona(p,[p.plan,p.dias&&p.dias+" días",p.precio].filter(Boolean).join(" · "),fecha(p.fecha)),botones=nodo("div","acciones");
+    quien.append(nodo("p","","ID: "+p.txid));
+    for(const [t,clase,estado] of [["Confirmar","si","aprobado"],["Rechazar","borrar","rechazado"]]){
+      const x=nodo("button",clase,t);
+      x.onclick=()=>alerta(t+" pago",(estado==="aprobado"?"Comprueba que recibiste el dinero. Se activará la suscripción de ":"No se activará la suscripción de ")+quienEs(p)+".<br>ID: <b>"+esc(p.txid)+"</b>",t,async()=>{
+        if(await admin("pago",{uid:p.uid,txid:p.txid,estado}))aviso((estado==="aprobado"?"Pago confirmado.":"Pago rechazado.")+(entregado===false?" No se le pudo enviar el mensaje: no ha iniciado el bot.":""));
       });
       botones.append(x);
     }
     r.append(quien,botones);return r;
   }));
 }
-async function guardarPago(e){
-  e.preventDefault();$("msg").textContent="Guardando…";
-  if(await resumen("admin/config",{tarjeta:$("ctarjeta").value,telefono:$("ctel").value,monto:$("cmonto").value})&&vista==="admin")$("msg").textContent="Datos de pago guardados.";
-  $("msg")&&$("msg").scrollIntoView({block:"nearest"});
+function pintarJugadores(){
+  const caja=$("jugadores");if(vista!=="admin"||!caja)return;
+  const q=limpio($("buscar").value).trim().replace(/^@/,"");
+  const l=jugadores.filter(j=>limpio(j.nombre).includes(q)||limpio(j.usuario).includes(q));
+  if(!l.length){caja.replaceChildren(nodo("p","vacio",jugadores.length?"Ningún jugador coincide con la búsqueda.":"Todavía no hay jugadores."));return}
+  caja.replaceChildren(...l.map(j=>{
+    const sub={aprobado:"✅ "+j.plan+" hasta "+fecha(j.vence),vencido:"⌛ Suscripción vencida",pendiente:"⏳ Pago por confirmar",rechazado:"❌ Pago rechazado"}[j.pagoEstado]||"Sin suscripción";
+    const r=nodo("div","jug pend"),arriba=nodo("div","arriba"),acciones=nodo("div","acciones");
+    arriba.append(persona(j,sub),nodo("span","",j.puntos+" pts"));
+    const puntos=nodo("button","borrar","Eliminar puntos"),pago=nodo("button","borrar","Eliminar pago");
+    puntos.disabled=!j.puntos;pago.disabled=!j.pagoEstado;
+    puntos.onclick=()=>doble(j,"¿Eliminar puntos?","Vas a eliminar los <b>"+Number(j.puntos)+" puntos</b> de esta semana de "+quienEs(j)+".","Sí, eliminar sus puntos","eliminar","Puntos eliminados.");
+    pago.onclick=()=>doble(j,"¿Eliminar el pago?","Vas a eliminar la suscripción de "+quienEs(j)+". No podrá jugar hasta pagar de nuevo.","Sí, eliminar su pago","borrarpago","Pago eliminado.");
+    acciones.append(puntos,pago);r.append(arriba,acciones);return r;
+  }));
 }
-async function resumen(ruta,datos){
-  try{
-    const d=await api(ruta,datos);
-    if(vista==="admin"){$("aj").textContent=d.jugadores;$("ap").textContent=d.puntos;entregado=d.entregado;jugadores=d.lista;pintarJugadores();pintarPendientes(d.pendientes);
-      // No pisar lo que se esté escribiendo
-      if(!cfgCargada||ruta==="admin/config"){$("ctarjeta").value=d.pago.tarjeta;$("ctel").value=d.pago.telefono;$("cmonto").value=d.pago.monto;cfgCargada=true;$("cguardar").disabled=false}}
-    return true;
-  }catch(e){
-    if(vista==="admin"){$("msg").textContent=e.msg||"No se pudo conectar con el servidor. Vuelve a intentarlo.";if(!jugadores.length)$("jugadores").textContent="No se pudo cargar la lista."}
-    return false;
-  }
+function doble(j,titulo,cuerpo,boton,accion,listo){
+  alerta(titulo,cuerpo,"Continuar",()=>alerta("Última confirmación","Se borrará el registro de "+quienEs(j)+" y <b>no se puede recuperar</b>.",boton,async()=>{
+    if(await admin(accion,{uid:j.uid,confirmar:"ELIMINAR"}))aviso(listo);
+  }));
 }
-function alerta(titulo,texto,accion,alAceptar,palabra){
-  const d=$("alerta");d.hidden=false;
-  d.innerHTML=`<div role="alertdialog" aria-modal="true" aria-labelledby="at"><h2 id="at">⚠️ ${titulo}</h2><p>${texto}</p>${palabra?`<input id="conf" autocomplete="off" autocapitalize="characters" aria-label="Escribe ${palabra}" placeholder="Escribe ${palabra}">`:""}<button class="btn" id="si" style="background:#c8323c">${accion}</button><button class="link" id="no">Cancelar</button></div>`;
-  const si=$("si");
-  $("no").onclick=()=>d.hidden=true;
-  if(palabra){si.disabled=true;$("conf").oninput=e=>si.disabled=e.target.value.trim().toUpperCase()!==palabra}
-  si.onclick=()=>{d.hidden=true;alAceptar()};
-}
-function paso1(){alerta("¿Eliminar todos los puntos?","Vas a poner a cero los puntos de <b>todos los jugadores</b>.","Continuar",paso2)}
-function paso2(){alerta("Última confirmación","Esta acción <b>no se puede deshacer</b>. Escribe REINICIAR para confirmar.","Borrar todos los puntos",reiniciar,"REINICIAR")}
-async function reiniciar(){
-  $("reiniciar").disabled=true;$("msg").textContent="Reiniciando…";
-  const ok=await resumen("admin/reiniciar",{confirmar:"REINICIAR"});
-  if(vista!=="admin")return;
-  $("reiniciar").disabled=false;
-  if(ok){$("msg").textContent="Listo. Todos los puntos están en cero.";enviar().catch(()=>{})}
-}
-async function compartir(){
-  const marcas=juego.partidas.map((p,i)=>acerto(i)?"🟩":"🟥").join("");
-  const t=`Palabra del día ${dia}\n${puntos()} puntos · ${juego.partidas.filter((p,i)=>acerto(i)).length}/${POR_DIA} palabras\n${marcas}`;
-  if(tg){tg.openTelegramLink("https://t.me/share/url?url="+encodeURIComponent(location.origin+location.pathname)+"&text="+encodeURIComponent(t));return}
-  try{await navigator.clipboard.writeText(t);$("msg").textContent="Copiado. Pégalo donde quieras."}
-  catch(e){$("msg").innerHTML="";const a=document.createElement("textarea");a.value=t;a.rows=7;a.style.width="100%";$("msg").append(a);a.select()}
-}
+
+/* ---------- arranque ---------- */
 document.addEventListener("click",e=>{
-  const g=e.target.closest("[data-go]"),k=e.target.closest("[data-k]");
-  const p=e.target.closest("[data-periodo]");
-  if(p){periodo=p.dataset.periodo;ir("ranking")}
+  const g=e.target.closest("[data-go]"),k=e.target.closest("[data-k]"),p=e.target.closest("[data-pestana]");
+  if(p){pestana=p.dataset.pestana;ir("ranking")}
   else if(g)ir(g.dataset.go);else if(k)tecla(k.dataset.k);else if(e.target.id==="menu")$("menu").hidden=true;
 });
 document.addEventListener("keydown",e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==="INPUT")return;
   if(vista==="jugar"){if(e.key==="Enter")e.preventDefault();tecla(e.key)}
 });
-const tg=window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData?Telegram.WebApp:null;
 if(tg){
   tg.ready();tg.expand();
   try{tg.setHeaderColor("#1c2036");tg.setBackgroundColor("#1d1a27");tg.disableVerticalSwipes()}catch(e){}
   document.querySelector('[aria-label="Cerrar"]').addEventListener("click",()=>{if(vista==="inicio")tg.close()});
 }
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&vista!=="admin"&&vista!=="jugar")cargar()});
 $("madmin").hidden=!esAdmin;
 ir("inicio");
-if(tg)verificar().then(()=>enviar()).catch(()=>{});
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!acceso)verificar()});
+cargar();
 </script>
 </body>
 </html>
