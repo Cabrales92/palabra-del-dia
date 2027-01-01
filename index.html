@@ -109,6 +109,9 @@ textarea{resize:vertical}
 .contacto{display:block;width:100%;margin-top:6px}
 #alerta>div{max-height:85vh;overflow-y:auto;overflow-wrap:anywhere}
 .previo{display:block;margin-top:12px;padding:10px;border-radius:10px;background:#ffffff1a;font-weight:700;text-align:center}
+#credito{flex:none;margin:0;padding:0 0 8px;text-align:center;font-size:11px;color:var(--muted)}
+#credito a{color:var(--link);font-weight:700;text-decoration:none}
+#app:has(#grid) #credito{display:none}
 .btn:disabled{opacity:.45;cursor:default}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;700&display=swap">
@@ -124,6 +127,7 @@ textarea{resize:vertical}
 </header>
 <main id="main"></main>
 <footer id="foot"></footer>
+<p id="credito">Juego desarrollado por <a href="https://t.me/asereplay_channel" target="_blank" rel="noopener">ASEREPLAY</a></p>
 </div>
 <div id="alerta" hidden></div>
 <div id="menu" hidden><nav>
@@ -461,9 +465,9 @@ function panel(){
     e.preventDefault();
     const destino=$("destino").value,t=$("texto").value.trim(),boton=$("conboton").checked;if(!t)return;
     alerta("¿Enviar mensaje?","Destinatarios: <b>"+esc($("destino").selectedOptions[0].text)+"</b>.<br>"+esc(t).replace(/\n/g,"<br>")+(boton?'<span class="previo">Jugar</span>':""),"Enviar",async()=>{
-      const boton=$("fmsg").querySelector(".btn");boton.disabled=true;aviso("Enviando…");
-      if(await admin("mensaje",{destino,texto:t,boton,url:location.origin+location.pathname})){$("texto").value="";$("conboton").checked=false;aviso(encolados?"Mensaje en camino a "+encolados+(encolados===1?" jugador.":" jugadores."):"No hay jugadores en ese grupo.")}
-      else boton.disabled=false;
+      const enviarBtn=$("fmsg").querySelector(".btn");enviarBtn.disabled=true;aviso("Enviando…");
+      if(await admin("mensaje",{destino,texto:t,boton,url:location.origin+location.pathname})){$("texto").value="";$("conboton").checked=false;aviso(encolados?"Mensaje "+(boton?"con":"sin")+" botón en camino a "+encolados+(encolados===1?" jugador.":" jugadores."):"No hay jugadores en ese grupo.")}
+      else enviarBtn.disabled=false;
     });
   };
   admin("resumen");
@@ -542,6 +546,9 @@ document.addEventListener("click",e=>{
   const g=e.target.closest("[data-go]"),k=e.target.closest("[data-k]"),p=e.target.closest("[data-pestana]");
   if(p){pestana=p.dataset.pestana;ir("ranking")}
   else if(g)ir(g.dataset.go);else if(k)tecla(k.dataset.k);else if(e.target.id==="menu")$("menu").hidden=true;
+});
+document.querySelector("#credito a").addEventListener("click",e=>{
+  if(tg&&tg.openTelegramLink){e.preventDefault();tg.openTelegramLink(e.currentTarget.href)}
 });
 document.addEventListener("keydown",e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==="INPUT")return;
