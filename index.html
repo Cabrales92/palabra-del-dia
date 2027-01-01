@@ -108,6 +108,7 @@ select,textarea{display:block;width:100%;margin-top:6px;font:inherit;background:
 textarea{resize:vertical}
 .contacto{display:block;width:100%;margin-top:6px}
 #alerta>div{max-height:85vh;overflow-y:auto;overflow-wrap:anywhere}
+.previo{display:block;margin-top:12px;padding:10px;border-radius:10px;background:#ffffff1a;font-weight:700;text-align:center}
 .btn:disabled{opacity:.45;cursor:default}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;700&display=swap">
@@ -437,6 +438,7 @@ function panel(){
   <h2>Enviar mensaje</h2><form id="fmsg" class="campos">
     <label>Destinatarios<select id="destino"><option value="todos">Todos los jugadores</option><option value="activos">Con suscripción activa</option><option value="inactivos">Sin suscripción activa</option></select></label>
     <label>Mensaje<textarea id="texto" rows="5" maxlength="2000" required placeholder="Escribe la novedad o promoción"></textarea></label>
+    <label class="check"><input id="conboton" type="checkbox"> Añadir botón «Jugar» debajo del mensaje</label>
     <button class="btn" disabled>Enviar por el bot</button></form>
   <h2>Puntos por referido</h2><form id="fref" class="campos">
     <label>Puntos por la primera compra del referido<input id="refpts" type="number" min="0" max="100000" step="1" required></label>
@@ -457,10 +459,10 @@ function panel(){
   $("fref").onsubmit=async e=>{e.preventDefault();aviso("Guardando…");if(await admin("referidos",{puntos:$("refpts").value===""?"":Number($("refpts").value)}))aviso("Puntos por referido guardados.")};
   $("fmsg").onsubmit=e=>{
     e.preventDefault();
-    const destino=$("destino").value,t=$("texto").value.trim();if(!t)return;
-    alerta("¿Enviar mensaje?","Destinatarios: <b>"+esc($("destino").selectedOptions[0].text)+"</b>.<br>"+esc(t).replace(/\n/g,"<br>"),"Enviar",async()=>{
+    const destino=$("destino").value,t=$("texto").value.trim(),boton=$("conboton").checked;if(!t)return;
+    alerta("¿Enviar mensaje?","Destinatarios: <b>"+esc($("destino").selectedOptions[0].text)+"</b>.<br>"+esc(t).replace(/\n/g,"<br>")+(boton?'<span class="previo">Jugar</span>':""),"Enviar",async()=>{
       const boton=$("fmsg").querySelector(".btn");boton.disabled=true;aviso("Enviando…");
-      if(await admin("mensaje",{destino,texto:t})){$("texto").value="";aviso(encolados?"Mensaje en camino a "+encolados+(encolados===1?" jugador.":" jugadores."):"No hay jugadores en ese grupo.")}
+      if(await admin("mensaje",{destino,texto:t,boton,url:location.origin+location.pathname})){$("texto").value="";$("conboton").checked=false;aviso(encolados?"Mensaje en camino a "+encolados+(encolados===1?" jugador.":" jugadores."):"No hay jugadores en ese grupo.")}
       else boton.disabled=false;
     });
   };
