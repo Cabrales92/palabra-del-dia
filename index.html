@@ -98,6 +98,7 @@ fieldset label{margin-top:10px}
 .campos .check{display:flex;align-items:center;gap:10px}
 .campos .check input{width:20px;height:20px;margin:0;accent-color:#8b5cf6}
 .rank .row span:last-child{flex:none;text-align:right}
+.regla p{padding:12px 0;font-size:14px}
 .reto{display:flex;align-items:center;gap:12px;width:100%;margin-top:16px;padding:14px 16px;border:2px solid #e58a12;border-radius:18px;background:#e58a1222;color:var(--fg);text-align:left;cursor:pointer}
 .reto span{flex:1;min-width:0}.reto small{display:block;color:var(--muted);font-size:13px}.reto em{font-style:normal;font-weight:700;color:#ffc36b}
 #grid.largo,#grid.largo .fila{gap:3px}
@@ -190,6 +191,7 @@ async function cargar(){
 const restante=()=>E.quedan-(Date.now()-recibido);
 
 function tarjetaReto(){
+  if(!E.compite)return `<button class="reto" disabled style="opacity:.6;cursor:default"><span><b>🔒 Reto diario</b><small>Disponible desde el ${esc(fecha(E.inicio))}</small></span></button>`;
   const r=retoHoy(),estado=!r?"Jugar":!r.terminada?"Continuar":r.gano?"✅ Ganado":"Ver resultado";
   return `<button class="reto" id="retobtn"><span><b>🔥 Reto diario</b><small>Más de 8 letras · 200 puntos · 4 intentos</small></span><em>${estado}</em></button>`;
 }
@@ -207,7 +209,8 @@ async function dashboard(){
     m.innerHTML=`<p class="eyebrow">ADMINISTRADOR</p><h1>Dashboard</h1><p>La semana cierra en <b>${falta(d.quedan)}</b></p>
     <div class="card cifra"><small>Recaudado esta semana</small><strong>${cup(d.recaudado)}</strong></div>
     <div class="card">${fila("Tu ganancia (20%)",cup(d.ganancia))}${fila("Dinero restante (80%)",cup(d.resto))}</div>
-    <div class="card">${fila("Jugadores",d.jugadores)}${fila("Con suscripción activa",d.activos)}${fila("Pagos por confirmar",d.pendientes)}</div>
+    <div class="card">${fila("Reservado para el próximo ranking",cup(d.congelado))}</div>
+    <div class="card">${fila("Jugadores",d.jugadores)}${fila("En el ranking actual",d.activos)}${fila("En espera del próximo",d.espera)}${fila("Pagos por confirmar",d.pendientes)}</div>
     <h2>Premios</h2><p>Reparto para ${d.grupo?"más de 250":"250 o menos"} jugadores activos.</p><div class="card">${filasPremios(d)}</div>
     <h2>Por pagar de la semana anterior</h2><div class="card" id="porpagar"></div>`;
     const c=$("porpagar");
@@ -231,7 +234,7 @@ function ir(v,refresco){
     const col=["#5b46c9","#5b46c9","#e58a12","#5b46c9","#14b8c4"];
     let datos="";
     if(!tg)datos=`<p style="margin-top:18px">Abre el juego desde Telegram para jugar.</p>`;
-    else if(E)datos=`<div class="card">${fila("Puntos de la semana",E.puntos)}${fila("El ranking cierra en",`<span data-cuenta>${falta(restante())}</span>`)}${fila("Suscripción",esAdmin?"Administrador":E.acceso?"Hasta "+esc(fecha(E.vence)):E.estado==="pendiente"?"En revisión":E.estado==="vencido"?"Vencida":"Sin activar")}</div>`;
+    else if(E)datos=`<div class="card">${fila("Puntos de la semana",E.puntos)}${fila("El ranking cierra en",`<span data-cuenta>${falta(restante())}</span>`)}${E.acceso&&!E.compite?fila("Tu ranking empieza",esc(fecha(E.inicio))):""}${fila("Suscripción",esAdmin?"Administrador":E.acceso?"Hasta "+esc(fecha(E.vence)):E.estado==="pendiente"?"En revisión":E.estado==="vencido"?"Vencida":"Sin activar")}</div>`;
     else datos=`<p style="margin-top:18px">${fallo?esc(fallo):"Cargando…"}</p>`;
     m.innerHTML=`<p class="eyebrow">JUEGA SIN LÍMITE</p><h1>ASERE ADIVINA!</h1><p>Adivina todas las palabras que quieras.</p>
     ${tg&&E?.acceso?tarjetaReto():""}<div class="art" aria-hidden="true">${col.map((c,i)=>`<i style="--c:${c};left:${i*20-1}%;top:${18+i*27}px"></i>`).join("")}</div>${datos}`;
@@ -244,6 +247,7 @@ function ir(v,refresco){
     <h2>Los colores</h2><p>Verde: exacta. Amarillo: otra posición. Rojo claro: no está en la palabra.</p>
     <h2>Puntos</h2><p>Solo sumas si completas la palabra. No se te repite ninguna hasta agotar el diccionario.</p>
     <h2>Suscripción</h2><p>Para jugar y competir necesitas una suscripción activa, confirmada por el administrador.</p>
+    <h2>Cuándo empiezas a competir</h2><p>Si envías tu pago entre el domingo a las 8:00 pm y el martes a las 8:00 pm (hora de Cuba), entras de inmediato en el ranking y el reto diario de esa semana. Si lo envías después, puedes jugar al confirmarse, pero el ranking y el reto diario empiezan el domingo a las 8:00 pm. Los días de tu suscripción cuentan desde que empiezas a competir.</p>
     <h2>Reto diario</h2><p>Una palabra de más de 8 letras cada día. Tienes 4 intentos y vale 200 puntos.</p>
     <h2>Invita amigos</h2><p>Comparte tu enlace. Los puntos llegan cuando tu referido compra una suscripción.</p>
     <div class="card">${fila("Su primera compra","+"+(E?.refPrimera??100)+" para ti")}${fila("Luego, plan 1","+20 para ti")}${fila("Luego, plan 2","+40 para ti")}${fila("Luego, plan 3","+80 para ti")}${fila("Tu referido","+50 al comprar")}</div>
@@ -289,6 +293,7 @@ const retoHoy=()=>E?.reto&&E.reto.dia===hoyCuba()?E.reto:null;
 /* ---------- juego ---------- */
 async function jugar(siguiente,tipo="normal"){
   if(!E?.acceso)return ir("pago");
+  if(tipo==="reto"&&!E.compite)return ir("inicio");
   vista="jugar";actual="";modo=tipo;
   const g=modo==="reto"?retoHoy():E.partida;
   $("main").innerHTML="";
@@ -331,7 +336,7 @@ function dibujar(){
   $("grid").classList.toggle("largo",N>8);
   if(g.terminada){
     $("kb").innerHTML="";
-    aviso(g.gano?`¡Correcto! +${g.puntos} puntos`:"No la adivinaste esta vez.");
+    aviso(!g.gano?"No la adivinaste esta vez.":E.compite?`¡Correcto! +${g.puntos} puntos`:`¡Correcto! Sumarás puntos desde el ${fecha(E.inicio)}.`);
     if(modo==="reto"){
       $("foot").innerHTML=`<p style="margin-bottom:10px">Mañana habrá otro reto.</p>${btn("Seguir jugando","jugar")}<button class="link" data-go="ranking">Ver ranking</button>`;
     }else{
@@ -371,7 +376,8 @@ function pintarRanking(){
   if(pestana==="vivo"){
     filas=rank.top.map(x=>filaRank(x));
     if(!filas.length)filas=[nodo("p","vacio","Todavía no hay puntos esta semana.")];
-    if(!esAdmin&&!rank.top.some(x=>x.yo))filas.push(nodo("p","separa",rank.mio.pos?"Tu puesto":"Aún no tienes puesto"),filaRank(rank.mio));
+    if(!esAdmin&&E?.acceso&&!E.compite)filas.push(nodo("p","separa","Entrarás al ranking el "+fecha(E.inicio)));
+    else if(!esAdmin&&!rank.top.some(x=>x.yo))filas.push(nodo("p","separa",rank.mio.pos?"Tu puesto":"Aún no tienes puesto"),filaRank(rank.mio));
   }else{
     const g=rank.ganadores;
     filas=g&&g.lista.length?[nodo("p","vacio","Cierre del "+g.fecha),...g.lista.map(x=>filaRank(x," · +"+x.bono+(x.premio?" · "+cup(x.premio):"")))]:[nodo("p","vacio","Los primeros resultados salen este domingo a las 8:00 pm.")];
@@ -387,24 +393,30 @@ setInterval(()=>{
   let ms=null;
   if(vista==="ranking"&&rank)ms=rank.quedan-(Date.now()-rank.recibido);
   else if(E)ms=restante();
+  if(E?.acceso&&!E.compite&&Date.now()>=E.inicio&&tic%10===0)cargar();
   if(ms!==null)document.querySelectorAll("[data-cuenta]").forEach(x=>x.textContent=falta(ms));
   if(vista==="ranking"&&(tic%10===0||(ms!==null&&ms<=0&&tic%3===0)))actualizarRanking();
 },1000);
 
 /* ---------- suscripción ---------- */
+const ventanaAbierta=()=>E.ventana-(Date.now()-recibido)>0;
+// Lo que el jugador debe saber antes de pagar
+const reglaEntrada=()=>ventanaAbierta()
+  ?`🟢 <b>Entras esta semana.</b> Si envías tu pago antes del martes a las 8:00 pm (hora de Cuba), participas de inmediato en el ranking y el reto diario, y tu dinero se suma a los premios de esta semana.`
+  :`🟡 <b>El plazo para el ranking de esta semana ya cerró.</b> Podrás jugar al confirmarse tu pago, pero el ranking y el reto diario empiezan para ti el <b>${esc(fecha(E.proximo))}</b> (hora de Cuba). Tus días cuentan desde ese momento y tu dinero queda guardado para ese ranking.`;
 function pintarPago(){
   const c=$("pago");if(!c)return;
   if(!E){c.innerHTML=`<p>${tg?esc(fallo||"Cargando…"):"Abre el juego desde Telegram para suscribirte."}</p>`;return}
-  const {estado,txid,pago,planes}=E,clave=JSON.stringify([estado,txid,pago,planes]);
+  const {estado,txid,pago,planes,previsto}=E,clave=JSON.stringify([estado,txid,pago,planes,previsto,ventanaAbierta()]);
   if(c.dataset.clave===clave)return; // conserva lo que se esté escribiendo
   c.dataset.clave=clave;
   const dato=(t,v,id)=>`<div class="row"><div class="quien"><small>${t}</small><b>${esc(v)}</b></div><button type="button" class="copiar" data-copiar="${id}">Copiar</button></div>`;
   if(!planes.some(p=>p.id===planElegido))planElegido=planes[0]?.id||0;
-  const formulario=boton=>`<div class="planes" role="radiogroup" aria-label="Suscripción">${planes.map(p=>`<label class="plan"><input type="radio" name="plan" value="${p.id}" ${p.id===planElegido?"checked":""}><span><b>${esc(p.nombre)}</b><small>${p.dias} ${p.dias===1?"día":"días"}</small></span><em>${esc(p.precio||"Consultar")}</em></label>`).join("")}</div>
+  const formulario=boton=>`${estado==="pendiente"?"":`<div class="card regla"><p>${reglaEntrada()}</p></div>`}<div class="planes" role="radiogroup" aria-label="Suscripción">${planes.map(p=>`<label class="plan"><input type="radio" name="plan" value="${p.id}" ${p.id===planElegido?"checked":""}><span><b>${esc(p.nombre)}</b><small>${p.dias} ${p.dias===1?"día":"días"}</small></span><em>${esc(p.precio||"Consultar")}</em></label>`).join("")}</div>
     <div class="card">${dato("Tarjeta",pago.tarjeta,"tarjeta")}${dato("Confirmar al número",pago.telefono,"telefono")}</div>
     <form id="fp" class="campos"><label>ID de la transferencia<input id="txid" maxlength="40" autocomplete="off" autocapitalize="characters" required></label><button class="btn" id="enviarpago">${boton}</button></form>`;
   if(!planes.length)c.innerHTML="<p>No hay suscripciones disponibles en este momento.</p>";
-  else if(estado==="pendiente")c.innerHTML=`<p><b>⏳ Pago en revisión.</b> El administrador debe confirmarlo.</p><div class="card">${fila("ID enviado",esc(txid))}</div><button class="btn" id="comprobar" style="margin-top:14px">Comprobar estado</button><h2>¿Te equivocaste?</h2>${formulario("Corregir envío")}`;
+  else if(estado==="pendiente")c.innerHTML=`<p><b>⏳ Pago en revisión.</b> El administrador debe confirmarlo.</p><div class="card">${fila("ID enviado",esc(txid))}${fila("Tu ranking empieza",previsto>Date.now()?esc(fecha(previsto)):"Al confirmarse")}</div><button class="btn" id="comprobar" style="margin-top:14px">Comprobar estado</button><h2>¿Te equivocaste?</h2>${formulario("Corregir envío")}`;
   else c.innerHTML=`${estado==="rechazado"?`<p><b>❌ No se pudo confirmar el pago</b> con el ID ${esc(txid)}.</p>`:estado==="vencido"?"<p><b>Tu suscripción venció.</b> Renuévala para seguir jugando.</p>":""}<p>Elige tu suscripción, transfiere a la tarjeta, confirma al número y escribe el ID de la transferencia.</p>${formulario("Enviar para revisión")}`;
   c.insertAdjacentHTML("beforeend",`<button type="button" class="link contacto" data-contacto>¿Dudas? Escribe al administrador</button>`);
   c.querySelectorAll('[name="plan"]').forEach(x=>x.onchange=()=>planElegido=Number(x.value));
@@ -412,12 +424,18 @@ function pintarPago(){
     try{await navigator.clipboard.writeText(pago[x.dataset.copiar].replace(/ /g,""));x.textContent="Copiado"}catch(e){aviso("Mantén pulsado el número para copiarlo.")}
   });
   if($("comprobar"))$("comprobar").onclick=async()=>{aviso("Comprobando…");await cargar();if(vista==="pago")aviso(fallo||"Todavía no está confirmado.")};
-  if($("fp"))$("fp").onsubmit=async e=>{
+  if($("fp"))$("fp").onsubmit=e=>{
     e.preventDefault();
-    try{if(tg.isVersionAtLeast&&tg.isVersionAtLeast("6.9")&&!tg.initDataUnsafe.user.allows_write_to_pm)tg.requestWriteAccess()}catch(x){}
-    $("enviarpago").disabled=true;aviso("Enviando…");
-    try{aplicar(await api("pagar",{txid:$("txid").value.trim(),plan:planElegido}));if(vista==="pago"){ir("pago",true);aviso("")}}
-    catch(x){if(vista==="pago"){aviso(texto(x));$("enviarpago").disabled=false}}
+    const id=$("txid").value.trim();
+    const enviar=async()=>{
+      try{if(tg.isVersionAtLeast&&tg.isVersionAtLeast("6.9")&&!tg.initDataUnsafe.user.allows_write_to_pm)tg.requestWriteAccess()}catch(x){}
+      $("enviarpago").disabled=true;aviso("Enviando…");
+      try{aplicar(await api("pagar",{txid:id,plan:planElegido}));if(vista==="pago"){ir("pago",true);aviso("")}}
+      catch(x){if(vista==="pago"){aviso(texto(x));$("enviarpago").disabled=false}}
+    };
+    if(estado==="pendiente")return enviar(); // una corrección conserva la fecha del primer envío
+    alerta("Antes de enviar",reglaEntrada(),"Entendido, enviar",enviar);
+    $("si").style.background="var(--grad)";
   };
 }
 
@@ -506,7 +524,7 @@ function pintarPendientes(l){
   const c=$("pendientes");
   if(!l.length){c.replaceChildren(nodo("p","vacio","No hay pagos pendientes."));return}
   c.replaceChildren(...l.map(p=>{
-    const r=nodo("div","pend"),quien=persona(p,[p.plan,p.dias&&p.dias+" días",p.precio].filter(Boolean).join(" · "),fecha(p.fecha)),botones=nodo("div","acciones");
+    const r=nodo("div","pend"),quien=persona(p,[p.plan,p.dias&&p.dias+" días",p.precio].filter(Boolean).join(" · "),fecha(p.fecha),p.desde?"⏳ Entra al ranking el "+fecha(p.desde):"🏁 Entra en el ranking actual"),botones=nodo("div","acciones");
     quien.append(nodo("p","","ID: "+p.txid));
     for(const [t,clase,estado] of [["Confirmar","si","aprobado"],["Rechazar","borrar","rechazado"]]){
       const x=nodo("button",clase,t);
@@ -524,7 +542,7 @@ function pintarJugadores(){
   const l=jugadores.filter(j=>limpio(j.nombre).includes(q)||limpio(j.usuario).includes(q));
   if(!l.length){caja.replaceChildren(nodo("p","vacio",jugadores.length?"Ningún jugador coincide con la búsqueda.":"Todavía no hay jugadores."));return}
   caja.replaceChildren(...l.map(j=>{
-    const sub={aprobado:"✅ "+j.plan+" hasta "+fecha(j.vence),vencido:"⌛ Suscripción vencida",pendiente:"⏳ Pago por confirmar",rechazado:"❌ Pago rechazado"}[j.pagoEstado]||"Sin suscripción";
+    const sub={aprobado:"✅ "+j.plan+" hasta "+fecha(j.vence)+(j.inicio>Date.now()?" · ranking desde "+fecha(j.inicio):""),vencido:"⌛ Suscripción vencida",pendiente:"⏳ Pago por confirmar",rechazado:"❌ Pago rechazado"}[j.pagoEstado]||"Sin suscripción";
     const r=nodo("div","jug pend"),arriba=nodo("div","arriba"),acciones=nodo("div","acciones");
     arriba.append(persona(j,sub),nodo("span","",j.puntos+" pts"));
     const puntos=nodo("button","borrar","Eliminar puntos"),pago=nodo("button","borrar","Eliminar pago");
