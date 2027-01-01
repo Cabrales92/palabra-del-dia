@@ -140,7 +140,7 @@ const tg=window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData?Telegram.Web
 const UID=tg&&tg.initDataUnsafe.user?String(tg.initDataUnsafe.user.id):"";
 const esAdmin=UID===ADMIN;
 let E=null,fallo="",vista="inicio",actual="",ocupado=false,pestana="vivo",rank=null,recibido=0,planElegido=0;
-let modo="normal",jugadores=[],encolados=null,cargado=false,entregado=null;
+let modo="normal",jugadores=[],encolados=null,enCanal=null,cargado=false,entregado=null;
 
 /* ---------- utilidades ---------- */
 const $=id=>document.getElementById(id);
@@ -464,9 +464,9 @@ function panel(){
   $("fmsg").onsubmit=e=>{
     e.preventDefault();
     const destino=$("destino").value,t=$("texto").value.trim(),boton=$("conboton").checked;if(!t)return;
-    alerta("¿Enviar mensaje?","Destinatarios: <b>"+esc($("destino").selectedOptions[0].text)+"</b>.<br>"+esc(t).replace(/\n/g,"<br>")+(boton?'<span class="previo">Jugar</span>':""),"Enviar",async()=>{
+    alerta("¿Enviar mensaje?","Destinatarios: <b>"+esc($("destino").selectedOptions[0].text)+"</b> y el <b>canal @asereplay_channel</b>.<br>"+esc(t).replace(/\n/g,"<br>")+(boton?'<span class="previo">Jugar</span>':""),"Enviar",async()=>{
       const enviarBtn=$("fmsg").querySelector(".btn");enviarBtn.disabled=true;aviso("Enviando…");
-      if(await admin("mensaje",{destino,texto:t,boton,url:location.origin+location.pathname})){$("texto").value="";$("conboton").checked=false;aviso(encolados?"Mensaje "+(boton?"con":"sin")+" botón en camino a "+encolados+(encolados===1?" jugador.":" jugadores."):"No hay jugadores en ese grupo.")}
+      if(await admin("mensaje",{destino,texto:t,boton,url:location.origin+location.pathname})){$("texto").value="";$("conboton").checked=false;aviso((encolados?"Mensaje "+(boton?"con":"sin")+" botón en camino a "+encolados+(encolados===1?" jugador.":" jugadores."):"No hay jugadores en ese grupo.")+(enCanal?" Publicado en el canal.":" No se publicó en el canal: revisa que el bot sea administrador."))}
       else enviarBtn.disabled=false;
     });
   };
@@ -478,7 +478,7 @@ async function admin(accion,datos){
     if(vista!=="admin")return false;
     if(E){E.enlace=d.enlace;E.refPrimera=d.refPrimera}
     if(!cargado||accion==="referidos")$("refpts").value=d.refPrimera;
-    encolados=d.encolados;
+    encolados=d.encolados;enCanal=d.canal;
     entregado=d.entregado;jugadores=d.lista;
     $("aj").textContent=d.jugadores;$("ap").textContent=d.puntos;
     pintarPendientes(d.pendientes);pintarJugadores();
